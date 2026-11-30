@@ -52,7 +52,10 @@ def _env_defaults(section: str) -> dict:
         return {"provider": c["PLATFORM_LLM_PROVIDER"], "model": c["PLATFORM_LLM_MODEL"],
                 "api_key": c["PLATFORM_LLM_API_KEY"], "base_url": c["PLATFORM_LLM_BASE_URL"]}
     if section == "evolution":
-        return {"server_url": c.get("EVOLUTION_SERVER_URL", ""), "api_key": c.get("EVOLUTION_API_KEY", "")}
+        # EVOLUTION_API_KEY alone is the bundled server's key (filled in by init-env.sh); it only counts
+        # as the platform server's key when EVOLUTION_SERVER_URL says where that server is.
+        url = c.get("EVOLUTION_SERVER_URL", "")
+        return {"server_url": url, "api_key": c.get("EVOLUTION_API_KEY", "") if url else ""}
     if section == "email":
         return {"host": c.get("SMTP_HOST", ""), "port": c.get("SMTP_PORT", 587), "security": c.get("SMTP_SECURITY", "starttls"),
                 "username": c.get("SMTP_USERNAME", ""), "password": c.get("SMTP_PASSWORD", ""),

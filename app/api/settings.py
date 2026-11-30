@@ -140,7 +140,7 @@ def provider_models(provider):
     try:
         return jsonify(models=router.list_models(ws(), provider, fresh=request.args.get("fresh") == "1"))
     except LLMError as exc:
-        return err(str(exc), 502)
+        return err(str(exc), 424)
 
 
 @bp.post("/settings/providers/<provider>/test")
@@ -149,7 +149,7 @@ def provider_test(provider):
     try:
         result = router.test_key(ws(), provider)
     except LLMError as exc:
-        return err(str(exc), 502)
+        return err(str(exc), 424)
     # If this provider is the workspace model but no model name is set yet (custom endpoints), use the first one.
     llm = ssvc.get_section(ws(), "llm_settings")
     if llm["source"] == "byok" and llm["provider"] == provider and not llm["model"] and result.get("models"):

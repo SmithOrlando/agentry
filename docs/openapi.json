@@ -449,7 +449,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "csrf": "uMuw1HnW9bptlA4PTcPMezDRvqd49_IFZwJoOZZbw1U",
+                  "csrf": "h71E-0IAM3a0jSrf4qkn-gjt_oB97Ck7reCw-3JHEGk",
                   "setup": {
                     "model_ready": false,
                     "platform_evolution": false,
@@ -501,7 +501,7 @@
                       "agent_id": 1,
                       "id": 1,
                       "title": "What is the return policy for sale items?",
-                      "updated_at": "2026-11-30T06:52:20Z"
+                      "updated_at": "2026-11-30T07:30:23Z"
                     }
                   ]
                 }
@@ -592,7 +592,7 @@
                 "example": {
                   "messages": [
                     {
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "id": 1,
                       "meta": {},
                       "role": "user",
@@ -600,7 +600,7 @@
                       "text": "What is the return policy for sale items?"
                     },
                     {
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "id": 2,
                       "meta": {
                         "agent": "Customer Service",
@@ -618,10 +618,10 @@
                   ],
                   "session": {
                     "agent_id": 1,
-                    "created_at": "2026-11-30T06:52:20Z",
+                    "created_at": "2026-11-30T07:30:23Z",
                     "id": 1,
                     "title": "What is the return policy for sale items?",
-                    "updated_at": "2026-11-30T06:52:20Z",
+                    "updated_at": "2026-11-30T07:30:23Z",
                     "user_id": 1,
                     "workspace_id": 1
                   }
@@ -761,7 +761,7 @@
               }
             }
           },
-          "502": {
+          "424": {
             "description": "every configured model failed (message lists why)",
             "content": {
               "application/json": {
@@ -832,14 +832,14 @@
                       "active_model": "Platform default",
                       "chat_count": 0,
                       "color": "#1F6FEB",
-                      "created_at": "2026-11-30T06:52:19Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "description": "Orders, returns, FAQs",
                       "file_count": 0,
                       "id": 1,
                       "instructions": "You are the customer service agent for {business}. Be warm and brief: two or three sentences. Help customers with orders, returns and que…",
                       "model_override": null,
                       "name": "Customer Service",
-                      "updated_at": "2026-11-30T06:52:19Z",
+                      "updated_at": "2026-11-30T07:30:23Z",
                       "workspace_id": 1
                     },
                     {
@@ -847,14 +847,14 @@
                       "active_model": "Platform default",
                       "chat_count": 0,
                       "color": "#E8590C",
-                      "created_at": "2026-11-30T06:52:19Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "description": "Tasks, deadlines, follow-ups",
                       "file_count": 0,
                       "id": 2,
                       "instructions": "You coordinate projects for {business}. Confirm dates, owners and next steps clearly. Never promise a date that is not in the sources.",
                       "model_override": null,
                       "name": "Project Manager",
-                      "updated_at": "2026-11-30T06:52:19Z",
+                      "updated_at": "2026-11-30T07:30:23Z",
                       "workspace_id": 1
                     },
                     "… 2 more"
@@ -1149,7 +1149,7 @@
                         }
                       ],
                       "chunk_count": 0,
-                      "created_at": "2026-11-30T06:52:19Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "error": "That address is not allowed",
                       "filename": "http://127.0.0.1/internal",
                       "id": 3,
@@ -1157,7 +1157,7 @@
                       "size_bytes": 0,
                       "source_url": "http://127.0.0.1/internal",
                       "status": "failed",
-                      "updated_at": "2026-11-30T06:52:19Z"
+                      "updated_at": "2026-11-30T07:30:23Z"
                     },
                     {
                       "agents": [
@@ -1167,7 +1167,7 @@
                         }
                       ],
                       "chunk_count": 1,
-                      "created_at": "2026-11-30T06:52:19Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "error": null,
                       "filename": "shipping.txt",
                       "id": 2,
@@ -1175,7 +1175,7 @@
                       "size_bytes": 43,
                       "source_url": null,
                       "status": "ready",
-                      "updated_at": "2026-11-30T06:52:19Z"
+                      "updated_at": "2026-11-30T07:30:23Z"
                     },
                     "… 1 more"
                   ],
@@ -1622,19 +1622,19 @@
                   "connections": [
                     {
                       "account_name": "",
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "default_agent_id": 1,
                       "default_mode": "draft",
                       "id": 1,
-                      "last_event_at": "2026-11-30T06:52:20Z",
-                      "last_message_at": "2026-11-30T06:52:20Z",
+                      "last_event_at": "2026-11-30T07:30:23Z",
+                      "last_message_at": "2026-11-30T07:30:23Z",
                       "name": "Support line",
                       "phone_number": "+57 300 000 4821",
                       "profile_picture": "",
                       "provider": "sandbox",
                       "status": "connected",
                       "status_detail": "",
-                      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vyLrxJMvmtVX3y3cfG0nNmT7xflexb54"
+                      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/hTxymn5dXE15SCQCqTftMbHkDrNqQo-x"
                     }
                   ]
                 }
@@ -1668,7 +1668,7 @@
                 "example": {
                   "connection": {
                     "account_name": "",
-                    "created_at": "2026-11-30T06:52:20Z",
+                    "created_at": "2026-11-30T07:30:23Z",
                     "default_agent_id": null,
                     "default_mode": null,
                     "id": 1,
@@ -1679,7 +1679,7 @@
                     "provider": "sandbox",
                     "status": "connected",
                     "status_detail": "",
-                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vyLrxJMvmtVX3y3cfG0nNmT7xflexb54"
+                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/hTxymn5dXE15SCQCqTftMbHkDrNqQo-x"
                   }
                 }
               }
@@ -1687,6 +1687,26 @@
           },
           "400": {
             "description": "unknown provider, missing config keys, or (evolution) the platform admin hasn't set up the WhatsApp server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`meta_cloud` / `generic` by anyone but a platform admin (workspaces link numbers by QR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "424": {
+            "description": "the WhatsApp server refused to create the number (wrong key)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1771,7 +1791,7 @@
                 "example": {
                   "connection": {
                     "account_name": "",
-                    "created_at": "2026-11-30T06:52:20Z",
+                    "created_at": "2026-11-30T07:30:23Z",
                     "default_agent_id": 1,
                     "default_mode": "draft",
                     "id": 1,
@@ -1782,7 +1802,7 @@
                     "provider": "sandbox",
                     "status": "connected",
                     "status_detail": "",
-                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vyLrxJMvmtVX3y3cfG0nNmT7xflexb54"
+                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/hTxymn5dXE15SCQCqTftMbHkDrNqQo-x"
                   }
                 }
               }
@@ -1938,7 +1958,7 @@
               }
             }
           },
-          "502": {
+          "424": {
             "description": "Evolution server unreachable / error",
             "content": {
               "application/json": {
@@ -1986,7 +2006,7 @@
                 "example": {
                   "connection": {
                     "account_name": "",
-                    "created_at": "2026-11-30T06:52:20Z",
+                    "created_at": "2026-11-30T07:30:23Z",
                     "default_agent_id": 1,
                     "default_mode": "draft",
                     "id": 1,
@@ -1997,7 +2017,7 @@
                     "provider": "sandbox",
                     "status": "connected",
                     "status_detail": "",
-                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vyLrxJMvmtVX3y3cfG0nNmT7xflexb54"
+                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/hTxymn5dXE15SCQCqTftMbHkDrNqQo-x"
                   }
                 }
               }
@@ -2169,7 +2189,7 @@
                       "handoff_active": 0,
                       "handoff_reason": null,
                       "id": 2,
-                      "last_message_at": "2026-11-30T06:52:20Z",
+                      "last_message_at": "2026-11-30T07:30:23Z",
                       "last_message_preview": "Hola",
                       "mode": "draft",
                       "unread_count": 1,
@@ -2186,7 +2206,7 @@
                       "handoff_active": 0,
                       "handoff_reason": null,
                       "id": 1,
-                      "last_message_at": "2026-11-30T06:52:20Z",
+                      "last_message_at": "2026-11-30T07:30:23Z",
                       "last_message_preview": "And shipping to Bogota?",
                       "mode": "draft",
                       "unread_count": 2,
@@ -2251,13 +2271,13 @@
                     "connection_name": "Support line",
                     "contact_id": 1,
                     "contact_name": "Maria López",
-                    "contact_since": "2026-11-30T06:52:20Z",
-                    "created_at": "2026-11-30T06:52:20Z",
+                    "contact_since": "2026-11-30T07:30:23Z",
+                    "created_at": "2026-11-30T07:30:23Z",
                     "handoff_active": 0,
                     "handoff_reason": null,
                     "id": 1,
                     "last_away_sent_at": null,
-                    "last_message_at": "2026-11-30T06:52:20Z",
+                    "last_message_at": "2026-11-30T07:30:23Z",
                     "last_message_preview": "And shipping to Bogota?",
                     "mode": "draft",
                     "opted_out": 0,
@@ -2275,7 +2295,7 @@
                     {
                       "agent_name": null,
                       "author": "customer",
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "direction": "in",
                       "error": null,
                       "id": 1,
@@ -2287,7 +2307,7 @@
                     {
                       "agent_name": "Customer Service",
                       "author": "agent",
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "direction": "out",
                       "error": null,
                       "id": 2,
@@ -2306,7 +2326,7 @@
                   "stats": {
                     "agent_replies": 0,
                     "drafts_approved": 0,
-                    "first_message": "2026-11-30T06:52:20Z"
+                    "first_message": "2026-11-30T07:30:23Z"
                   }
                 }
               }
@@ -2710,7 +2730,7 @@
               }
             }
           },
-          "502": {
+          "424": {
             "description": "model error",
             "content": {
               "application/json": {
@@ -2760,7 +2780,7 @@
                     "agent_id": 1,
                     "author": "agent",
                     "chat_id": 1,
-                    "created_at": "2026-11-30T06:52:20Z",
+                    "created_at": "2026-11-30T07:30:23Z",
                     "direction": "out",
                     "error": null,
                     "id": 2,
@@ -3387,7 +3407,7 @@
               }
             }
           },
-          "502": {
+          "424": {
             "description": "no key saved, or the provider rejected it (message included)",
             "content": {
               "application/json": {
@@ -3443,7 +3463,7 @@
               }
             }
           },
-          "502": {
+          "424": {
             "description": "no key saved, or the provider rejected it (message included)",
             "content": {
               "application/json": {
@@ -3799,13 +3819,13 @@
                 "example": {
                   "invites": [
                     {
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "email": "lee@example.com",
                       "id": 2,
                       "role": "supervisor"
                     },
                     {
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "email": "sam@example.com",
                       "id": 1,
                       "role": "supervisor"
@@ -3816,7 +3836,7 @@
                     {
                       "email": "owner@example.com",
                       "id": 1,
-                      "last_active_at": "2026-11-30T06:52:19Z",
+                      "last_active_at": "2026-11-30T07:30:23Z",
                       "name": "Ana Owner",
                       "role": "owner"
                     }
@@ -3855,11 +3875,11 @@
                   "invites": [
                     {
                       "email": "sam@example.com",
-                      "link": "https://agents.example.com/register?invite=iz4P2jtGTLrHQcNIBWOpl_CLsL1rxd-c"
+                      "link": "https://agents.example.com/register?invite=e6TGvPfGANwNMSPa_wz8PlZ5NTJaLAQv"
                     },
                     {
                       "email": "lee@example.com",
-                      "link": "https://agents.example.com/register?invite=N2WIJsESSYUHIRMNUjDiG85yDWdwqxJz"
+                      "link": "https://agents.example.com/register?invite=x_kAPfE3FruQMyjVLwD1Oys7XkvxEyzN"
                     }
                   ]
                 }
@@ -4101,7 +4121,7 @@
                 "example": {
                   "agent_replies": 3,
                   "byok_tokens": 0,
-                  "numbers": 3,
+                  "numbers": 2,
                   "period_start": "2026-11-01T00:00:00Z",
                   "platform_tokens": 1453,
                   "storage_bytes": 102
@@ -4135,17 +4155,17 @@
                   "entries": [
                     {
                       "action": "changed password",
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "target": "",
                       "user_name": "Ana Owner"
                     },
                     {
                       "action": "changed user",
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "target": "owner@example.com: nothing",
                       "user_name": "Ana Owner"
                     },
-                    "… 23 more"
+                    "… 21 more"
                   ]
                 }
               }
@@ -4192,19 +4212,19 @@
                   "chats": [
                     {
                       "agent_id": 1,
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "id": 1,
                       "messages": [
                         {
                           "author": "customer",
-                          "created_at": "2026-11-30T06:52:20Z",
+                          "created_at": "2026-11-30T07:30:23Z",
                           "direction": "in",
                           "status": "received",
                           "text": "Can I return sale items?"
                         },
                         {
                           "author": "agent",
-                          "created_at": "2026-11-30T06:52:20Z",
+                          "created_at": "2026-11-30T07:30:23Z",
                           "direction": "out",
                           "status": "sent",
                           "text": "Hi Maria! Sale items can be returned within 14 days for store credit."
@@ -4218,25 +4238,25 @@
                   ],
                   "contacts": [
                     {
-                      "created_at": "2026-11-30T06:52:20Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "name": "Maria López",
                       "opted_out": 0,
                       "tags": "[\"Returning\"]",
                       "wa_id": "573001119014"
                     }
                   ],
-                  "exported_at": "2026-11-30T06:52:20Z",
+                  "exported_at": "2026-11-30T07:30:23Z",
                   "knowledge_files": [
                     {
                       "chunk_count": 1,
-                      "created_at": "2026-11-30T06:52:19Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "filename": "Returns FAQ",
                       "kind": "qa",
                       "status": "ready"
                     },
                     {
                       "chunk_count": 1,
-                      "created_at": "2026-11-30T06:52:19Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "filename": "shipping.txt",
                       "kind": "txt",
                       "status": "ready"
@@ -4496,7 +4516,7 @@
                 "example": {
                   "checks": {
                     "email": false,
-                    "evolution": true,
+                    "evolution": false,
                     "llm": true,
                     "registration_open": true,
                     "verification": false,
@@ -4506,7 +4526,7 @@
                   "stats": {
                     "messages_7d": 8,
                     "needs_you": 0,
-                    "numbers": 2,
+                    "numbers": 1,
                     "retrying": 0,
                     "unverified": 0,
                     "users": 1,
@@ -4514,10 +4534,10 @@
                   },
                   "workspaces": [
                     {
-                      "created_at": "2026-11-30T06:52:19Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "id": 1,
                       "name": "Andes Coffee Co.",
-                      "numbers": 2,
+                      "numbers": 1,
                       "owner": "owner@example.com",
                       "users": 1
                     }
@@ -4578,8 +4598,8 @@
                     "username": ""
                   },
                   "evolution": {
-                    "api_key_set": true,
-                    "server_url": "http://127.0.0.1:9"
+                    "api_key_set": false,
+                    "server_url": ""
                   },
                   "llm": {
                     "api_key_set": false,
@@ -4777,7 +4797,7 @@
           }
         ],
         "responses": {
-          "502": {
+          "424": {
             "description": "`{ok, to}`",
             "content": {
               "application/json": {
@@ -4860,7 +4880,7 @@
               }
             }
           },
-          "502": {
+          "424": {
             "description": "the provider refused",
             "content": {
               "application/json": {
@@ -4911,7 +4931,7 @@
           }
         ],
         "responses": {
-          "502": {
+          "424": {
             "description": "`{ok, instances}`",
             "content": {
               "application/json": {
@@ -4988,11 +5008,11 @@
                 "example": {
                   "users": [
                     {
-                      "created_at": "2026-11-30T06:52:19Z",
+                      "created_at": "2026-11-30T07:30:23Z",
                       "email": "owner@example.com",
                       "id": 1,
                       "is_platform_admin": true,
-                      "last_active_at": "2026-11-30T06:52:19Z",
+                      "last_active_at": "2026-11-30T07:30:23Z",
                       "name": "Ana Owner",
                       "role": "owner",
                       "verified": true,
@@ -5138,7 +5158,7 @@
               }
             }
           },
-          "502": {
+          "424": {
             "description": "email couldn't be sent",
             "content": {
               "application/json": {

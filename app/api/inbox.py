@@ -146,7 +146,7 @@ def chat_ask(cid):
     if isinstance(r, tuple):
         return r
     if r is None:
-        return err("The agent could not reply (model error)", 502)
+        return err("The agent could not reply (model error)", 424)
     return jsonify(id=r), 201
 
 

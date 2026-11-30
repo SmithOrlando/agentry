@@ -78,7 +78,7 @@ def pg_send(sid):
     try:
         result = router.generate(ws(), agent, messages)
     except LLMError as exc:
-        return err(f"The model could not answer: {exc}", 502)
+        return err(f"The model could not answer: {exc}", 424)
     meta = {"model": "Platform default" if result.provider == "platform" else f"{result.provider} · {result.model}",
             "agent": agent["name"] if agent else None}
     mid = insert("playground_messages", {"session_id": sid, "role": "assistant", "text": result.text,

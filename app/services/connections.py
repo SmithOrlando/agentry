@@ -91,9 +91,10 @@ def create(workspace_id: int, name: str, provider: str, config: dict, phone_numb
         try:
             info = adapter_for(conn).setup(webhook_url(conn))
             return {**public(conn), **info}
-        except WhatsAppError as exc:
-            update("wa_connections", cid, {"status": "error", "status_detail": str(exc)[:300]})
-            conn = get(workspace_id, cid)
+        except WhatsAppError:
+            # Nothing usable was created: don't leave a half-made number behind. The caller shows the reason.
+            execute("DELETE FROM wa_connections WHERE id = ?", [cid])
+            raise
     return public(conn)
 
 

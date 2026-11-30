@@ -140,7 +140,14 @@ class EvolutionAdapter(Adapter):
             self._req("POST", self._u("/instance/create"), headers=self._h(),
                       json={"instanceName": inst, "qrcode": True, "integration": "WHATSAPP-BAILEYS"})
         except WhatsAppError as exc:
-            if "already" not in str(exc).lower() and "403" not in str(exc):
+            text = str(exc).lower()
+            if "already in use" in text or "already exists" in text:
+                pass  # set up before (e.g. a retry): carry on
+            elif "http 401" in text or "http 403" in text:
+                raise WhatsAppError("The WhatsApp server refused to create the number: its API key isn't the global "
+                                    "key. The platform admin should paste AUTHENTICATION_API_KEY from the Evolution "
+                                    "server's .env into Admin › WhatsApp server.") from exc
+            else:
                 raise
         self._req("POST", self._u(f"/webhook/set/{inst}"), headers=self._h(), json={"webhook": {
             "enabled": True, "url": webhook_url, "webhookByEvents": False, "webhookBase64": False,

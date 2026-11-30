@@ -179,3 +179,23 @@
 - **QR (Evolution) numbers always use the platform admin's server.** Workspaces can no longer enter their own
   Evolution server URL or key; the option is shown as "Link with a QR code" and only needs a name and a scan. Until
   the admin sets up Admin › WhatsApp server, QR linking is unavailable and says so. Numbers linked before keep working.
+- Admin › WhatsApp server no longer picks up `EVOLUTION_API_KEY` from `.env` on its own (init-env.sh fills it with a
+  random key for the optional bundled server); it counts only together with `EVOLUTION_SERVER_URL`. Test connection now
+  says which key was refused and points to `AUTHENTICATION_API_KEY`, and tells Cloudflare blocks apart from wrong keys.
+
+## 1.6.2 (2026-11-30)
+- **Adding a QR number with the wrong Evolution key now fails clearly.** Evolution's "forbidden" answer to
+  creating a number used to be ignored, leaving a number whose QR code never loaded ("instance does not exist").
+  Now the add fails with "its API key isn't the global key…" and nothing half-made is kept.
+- Admin › WhatsApp server › Test connection spots an instance's own token (which can list its number but can't
+  create new ones) and asks for the global `AUTHENTICATION_API_KEY`.
+- Errors from services Agentry calls (AI providers, WhatsApp server, SMTP) now use HTTP **424** instead of 502.
+  Cloudflare replaced 502 responses with its own page, so the app showed "Can't reach the Agentry API" instead of
+  the real reason.
+
+## 1.6.3 (2026-11-30)
+- **WhatsApp page in two columns:** your numbers on the left (one row each: status, phone and account, last
+  message, Reconnect when a session expired, Details), and **Link a number** on the right: name it, press
+  **Show QR code**, scan. When it links, the number appears on the left.
+- **Workspaces link numbers by QR only.** The Cloud API and other gateways are under **Other ways to connect**,
+  shown to platform admins only, and the API refuses them (403) from anyone else.

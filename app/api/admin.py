@@ -121,7 +121,7 @@ def admin_test_email():
         mailer.send(to, "Agentry test email",
                     "This is a test from Agentry. If you can read it, email is set up correctly.", settings=cfg)
     except mailer.MailError as exc:
-        return err(str(exc), 502)
+        return err(str(exc), 424)
     return jsonify(ok=True, to=to)
 
 
@@ -135,7 +135,7 @@ def admin_test_llm():
         client = make_client(cfg["provider"], cfg["api_key"], cfg["base_url"], current_app.config["LLM_TIMEOUT_SECONDS"])
         models = client.list_models()
     except LLMError as exc:
-        return err(f"The provider refused: {exc}", 502)
+        return err(f"The provider refused: {exc}", 424)
     return jsonify(ok=True, models=models)
 
 
@@ -149,16 +149,29 @@ def admin_test_evolution():
         r = requests.get(f"{cfg['server_url'].rstrip('/')}/instance/fetchInstances",
                          headers={"apikey": cfg["api_key"]}, timeout=current_app.config["WHATSAPP_HTTP_TIMEOUT"])
     except requests.RequestException as exc:
-        return err(f"Couldn't reach the server ({exc.__class__.__name__}). Check the URL.", 502)
+        return err(f"Couldn't reach the server ({exc.__class__.__name__}). Check the URL.", 424)
+    looks_like_cloudflare = "cloudflare" in r.headers.get("server", "").lower() and "json" not in r.headers.get("content-type", "")
+    if r.status_code in (401, 403) and looks_like_cloudflare:
+        return err("Cloudflare blocked the request before it reached Evolution. Turn off Bot Fight Mode or add a WAF "
+                   "skip rule for this server's IP, or use the server's internal address.", 424)
     if r.status_code in (401, 403):
-        return err("The server refused the API key.", 502)
+        typed = bool(((body().get("settings") or {}).get("api_key") or "").strip())
+        return err("Evolution refused the API key" + ("" if typed else " that's saved here") +
+                   ". Use AUTHENTICATION_API_KEY from the Evolution server's .env.", 424)
     if r.status_code >= 400:
-        return err(f"The server answered HTTP {r.status_code}.", 502)
+        return err(f"The server answered HTTP {r.status_code}.", 424)
     try:
         data = r.json()
     except ValueError:
-        return err("That URL answered, but not like an Evolution API server.", 502)
-    return jsonify(ok=True, instances=len(data) if isinstance(data, list) else 0)
+        return err("That URL answered, but not like an Evolution API server.", 424)
+    instances = data if isinstance(data, list) else []
+    # An instance's own token can list that one instance (so the URL and key "work") but can't create new
+    # numbers. Evolution returns each instance's token, so we can spot it.
+    if any(isinstance(i, dict) and (i.get("token") or (i.get("instance") or {}).get("token")) == cfg["api_key"]
+           for i in instances):
+        return err("That's one number's own token, not the server's global key. Use AUTHENTICATION_API_KEY from "
+                   "the Evolution server's .env, or new numbers can't be created.", 424)
+    return jsonify(ok=True, instances=len(instances))
 
 
 @bp.get("/admin/users")
@@ -204,5 +217,5 @@ def admin_user_resend(uid):
     if user["email_verified_at"]:
         return err("This user is already verified")
     if not send_verification(user):
-        return err("The email couldn't be sent. Check Admin › Email.", 502)
+        return err("The email couldn't be sent. Check Admin › Email.", 424)
     return jsonify(ok=True)

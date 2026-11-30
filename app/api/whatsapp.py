@@ -19,11 +19,17 @@ def wa_list():
 @role_required("admin")
 def wa_create():
     d = body()
+    # Workspaces link numbers by QR (Evolution, through the platform's server). The Cloud API and other
+    # gateways need credentials and webhook setup, so only the platform admin can add them.
+    if (d.get("provider") or "") in ("meta_cloud", "generic") and not g.user.get("is_platform_admin"):
+        return err("Only the platform admin can add Cloud API or gateway numbers. Link this number with a QR code.", 403)
     try:
         conn = csvc.create(ws(), d.get("name") or "", d.get("provider") or "", d.get("config") or {},
                            d.get("phone_number") or "")
     except ValueError as exc:
         return err(str(exc))
+    except WhatsAppError as exc:
+        return err(str(exc), 424)
     audit(ws(), g.user["id"], "added WhatsApp number", conn["name"])
     return jsonify(connection=conn), 201
 
@@ -43,7 +49,7 @@ def wa_qr(cid):
     try:
         return jsonify(csvc.adapter_for(conn).qr())
     except WhatsAppError as exc:
-        return err(str(exc), 502)
+        return err(str(exc), 424)
 
 
 @bp.post("/whatsapp/connections/<int:cid>/refresh")

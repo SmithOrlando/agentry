@@ -275,4 +275,56 @@ def test_smtp_host_is_cleaned_and_unknown_hosts_explained(app, client):
     assert client.get("/api/admin/settings").get_json()["email"]["host"] == "smtp.hostinger.com"
     assert client.put("/api/admin/settings/email", json={"host": "not a host"}).status_code == 400
     r = client.post("/api/admin/test/email", json={"settings": {"host": "no-such-host.invalid", "from_email": "a@x.co"}})
-    assert r.status_code == 502 and "Couldn't find the SMTP server" in r.get_json()["error"]
+    assert r.status_code == 424 and "Couldn't find the SMTP server" in r.get_json()["error"]
+
+
+def test_bundled_evolution_key_alone_is_not_the_platform_server(tmp_path):
+    from app import create_app
+    from app.config import TestConfig
+    app = create_app(TestConfig, INSTANCE_DIR=tmp_path, DATABASE_PATH=tmp_path / "k.db", UPLOAD_DIR=tmp_path / "u",
+                     EVOLUTION_API_KEY="random-from-init-env", EVOLUTION_SERVER_URL="")
+    c = Client(app).register()
+    assert c.get("/api/admin/settings").get_json()["evolution"]["api_key_set"] is False
+
+
+def test_evolution_test_explains_a_refused_key(client, monkeypatch):
+    class R:
+        status_code = 401
+        headers = {"content-type": "application/json"}
+    monkeypatch.setattr("app.api.admin.requests.get", lambda *a, **k: R())
+    r = client.post("/api/admin/test/evolution", json={"settings": {"server_url": "https://evo.x", "api_key": "bad"}})
+    assert r.status_code == 424 and "AUTHENTICATION_API_KEY" in r.get_json()["error"]
+
+
+def test_evolution_test_spots_an_instance_token(client, monkeypatch):
+    class R:
+        status_code = 200
+        headers = {"content-type": "application/json"}
+        def json(self): return [{"name": "agentry-1-x", "token": "INSTANCE-TOKEN"}]
+    monkeypatch.setattr("app.api.admin.requests.get", lambda *a, **k: R())
+    r = client.post("/api/admin/test/evolution", json={"settings": {"server_url": "https://evo.x", "api_key": "INSTANCE-TOKEN"}})
+    assert r.status_code == 424 and "global key" in r.get_json()["error"]
+    r = client.post("/api/admin/test/evolution", json={"settings": {"server_url": "https://evo.x", "api_key": "GLOBAL"}})
+    assert r.status_code == 200 and r.get_json()["instances"] == 1
+
+
+def test_refused_number_creation_is_reported_and_not_kept(client, monkeypatch):
+    class R:
+        def __init__(self, code, text): self.status_code, self.text = code, text
+        def json(self): return {}
+    monkeypatch.setattr("app.whatsapp.adapters.requests.request",
+                        lambda method, url, timeout, headers=None, json=None: R(403, '{"error":"Forbidden"}'))
+    client.put("/api/admin/settings/evolution", json={"server_url": "https://evo.x", "api_key": "INSTANCE-TOKEN"})
+    r = client.post("/api/whatsapp/connections", json={"name": "S", "provider": "evolution", "config": {}})
+    assert r.status_code == 424 and "global" in r.get_json()["error"]
+    assert client.get("/api/whatsapp/connections").get_json()["connections"] == []
+
+
+def test_cloud_api_and_gateways_are_platform_admin_only(app, client):
+    other = Client(app).register(email="cust@x.co", workspace="Cust")
+    r = other.post("/api/whatsapp/connections", json={"name": "G", "provider": "generic", "config": {"send_url": "https://gw.x/send"}})
+    assert r.status_code == 403 and "QR code" in r.get_json()["error"]
+    r = other.post("/api/whatsapp/connections", json={"name": "M", "provider": "meta_cloud", "config": {}})
+    assert r.status_code == 403
+    r = client.post("/api/whatsapp/connections", json={"name": "G", "provider": "generic", "config": {"send_url": "https://gw.x/send"}})
+    assert r.status_code == 201                      # the platform admin can

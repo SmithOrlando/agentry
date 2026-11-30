@@ -132,7 +132,7 @@ SPEC = [
          body=[F("text", S, True, "Your message"), F("agent_id", I, False, "Agent to answer (default: the session's)"),
                F("use_knowledge", B, False, "Search the agent's knowledge files (default true)")],
          returns="`{id, role: \"assistant\", text, sources[{file, locator}], meta{model, agent}}`. `meta.model` is \"Platform default\" when the hidden model answered.",
-         errors=["400 empty message", "404 not your session", "502 every configured model failed (message lists why)"]),
+         errors=["400 empty message", "404 not your session", "424 every configured model failed (message lists why)"]),
     # ------------------------------------------------------------------ agents
     dict(group="Agents", method="GET", path="/api/agents", role="viewer",
          summary="All agents in the workspace, plus available templates.",
@@ -185,7 +185,9 @@ SPEC = [
                F("phone_number", S, False, "Display only"),
                F("config", O, True, "Credentials (stored encrypted). evolution: `{}` (always linked through the platform admin's server; any server sent is ignored) · meta_cloud: `{phone_number_id, access_token, app_secret, verify_token}` · generic: `{send_url, token?}` · sandbox: `{}`")],
          returns="`connection` (201). Evolution adds `qr` (data URL) and `pairing_code` when the server answered; if it didn't, `status` is `error` with the reason in `status_detail`.",
-         errors=["400 unknown provider, missing config keys, or (evolution) the platform admin hasn't set up the WhatsApp server"]),
+         errors=["400 unknown provider, missing config keys, or (evolution) the platform admin hasn't set up the WhatsApp server",
+                 "403 `meta_cloud` / `generic` by anyone but a platform admin (workspaces link numbers by QR)",
+                 "424 the WhatsApp server refused to create the number (wrong key)"]),
     dict(group="WhatsApp numbers", method="PATCH", path="/api/whatsapp/connections/{cid}", role="admin", summary="Rename a number or set its defaults for new chats.",
          params=[F("cid", I, True, "Connection id")],
          body=[F("name", S, False, ""), F("phone_number", S, False, ""), F("default_agent_id", I, False, "Agent for new chats on this number (null = workspace default)"),
@@ -196,7 +198,7 @@ SPEC = [
          params=[F("cid", I, True, "Connection id")], returns="`{ok: true}`", errors=["404 unknown connection"]),
     dict(group="WhatsApp numbers", method="GET", path="/api/whatsapp/connections/{cid}/qr", role="admin", summary="Current QR code to link an Evolution number.",
          params=[F("cid", I, True, "Connection id")], returns="`{qr: \"data:image/png;base64,…\" | null, pairing_code}`; `qr` is null when already linked",
-         errors=["400 not an Evolution connection", "404 unknown connection", "502 Evolution server unreachable / error"],
+         errors=["400 not an Evolution connection", "404 unknown connection", "424 Evolution server unreachable / error"],
          static_example=(200, {"qr": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA…", "pairing_code": "WZYEH1YY"})),
     dict(group="WhatsApp numbers", method="POST", path="/api/whatsapp/connections/{cid}/refresh", role="viewer",
          summary="Ask the provider for the live status and store it.", params=[F("cid", I, True, "Connection id")],
@@ -235,7 +237,7 @@ SPEC = [
          params=[F("cid", I, True, "Chat id")], returns="`{ok: true}`", errors=["404 unknown chat"]),
     dict(group="Inbox", method="POST", path="/api/inbox/chats/{cid}/ask-agent", role="supervisor",
          summary="Have the agent draft a reply to the latest customer message now.", params=[F("cid", I, True, "Chat id")],
-         returns="`{id}` of the new draft (201)", errors=["404 no agent assigned / no customer message", "502 model error"]),
+         returns="`{id}` of the new draft (201)", errors=["404 no agent assigned / no customer message", "424 model error"]),
     dict(group="Inbox", method="POST", path="/api/inbox/messages/{mid}/approve", role="supervisor", summary="Send a draft (optionally edited).",
          params=[F("mid", I, True, "Draft message id")], body=[F("text", S, False, "Edited text (default: the draft as is)")],
          returns="`message`: status `sent` or `failed`", errors=["404 not a draft"]),
@@ -267,12 +269,12 @@ SPEC = [
     dict(group="Settings", method="GET", path="/api/settings/providers/{provider}/models", role="admin",
          summary="Models the saved key can use (for the model pickers). Cached for 10 minutes.",
          params=[F("provider", S, True, "Provider id")], query=[F("fresh", S, False, "`1` to skip the cache")],
-         returns="`{models: [ids]}`", errors=["502 no key saved, or the provider rejected it (message included)"],
+         returns="`{models: [ids]}`", errors=["424 no key saved, or the provider rejected it (message included)"],
          static_example=(200, {"models": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-3-flash-preview", "…"]})),
     dict(group="Settings", method="POST", path="/api/settings/providers/{provider}/test", role="admin",
          summary="Check the saved key by listing the provider's models.", params=[F("provider", S, True, "Provider id")],
          returns="`{ok: true, models: [ids]}`; also marks the key verified. If this provider is the workspace model and no model name is set, "
-                 "the first listed model is selected and returned as `model_selected`.", errors=["502 no key saved, or the provider rejected it (message included)"],
+                 "the first listed model is selected and returned as `model_selected`.", errors=["424 no key saved, or the provider rejected it (message included)"],
          static_example=(200, {"ok": True, "models": ["gpt-4o", "gpt-4o-mini", "…"]})),
 ] + [
     dict(group="Settings", method=m, path=f"/api/settings/{sec}", role=("viewer" if m == "GET" else "admin"),
@@ -353,15 +355,15 @@ SPEC = [
     dict(group="Admin", method="POST", path="/api/admin/test/email", role="platform admin",
          summary="Send a test email using the saved email settings with any unsaved edits on top.",
          body=[F("to", S, False, "Recipient (defaults to you)"), F("settings", O, False, "Unsaved email fields to try")],
-         returns="`{ok, to}`", errors=["502 the SMTP server couldn't be reached or refused (message says why)"]),
+         returns="`{ok, to}`", errors=["424 the SMTP server couldn't be reached or refused (message says why)"]),
     dict(group="Admin", method="POST", path="/api/admin/test/llm", role="platform admin",
          summary="Check a platform model key (saved, or unsaved edits) and list the models it can use.",
          body=[F("settings", O, False, "Unsaved llm fields to try")],
-         returns="`{ok, models[]}`", errors=["400 no provider chosen", "502 the provider refused"]),
+         returns="`{ok, models[]}`", errors=["400 no provider chosen", "424 the provider refused"]),
     dict(group="Admin", method="POST", path="/api/admin/test/evolution", role="platform admin",
          summary="Check the shared Evolution API server (saved, or unsaved edits).",
          body=[F("settings", O, False, "Unsaved evolution fields to try")],
-         returns="`{ok, instances}`", errors=["400 URL or key missing", "502 unreachable, wrong key, or not an Evolution server"]),
+         returns="`{ok, instances}`", errors=["400 URL or key missing", "424 unreachable, wrong key, or not an Evolution server"]),
     dict(group="Admin", method="GET", path="/api/admin/users", role="platform admin",
          summary="People across every workspace (newest 200).", query=[F("q", S, False, "Filter by name, email or workspace")],
          returns="`users[]` {id, email, name, role, workspace, is_platform_admin, verified, created_at, last_active_at}"),
@@ -371,7 +373,7 @@ SPEC = [
          returns="`{ok: true}`", errors=["400 removing your own admin access", "404 no such user"]),
     dict(group="Admin", method="POST", path="/api/admin/users/{uid}/resend", role="platform admin",
          summary="Email a user a new confirmation link.", params=[F("uid", I, True, "User id")],
-         returns="`{ok: true}`", errors=["400 already confirmed", "404 no such user", "502 email couldn't be sent"]),
+         returns="`{ok: true}`", errors=["400 already confirmed", "404 no such user", "424 email couldn't be sent"]),
     dict(group="Service", method="GET", path="/", role="public", summary="Service info.", returns="`{service, docs, health}`"),
 ]
 
@@ -468,10 +470,8 @@ def capture():
                                                "request": json.loads(meta_body), "response": r.get_json(),
                                                "headers": {"X-Hub-Signature-256": "sha256=<hmac of raw body>"}}
     # qr on an evolution number whose server is unreachable -> documents the 502 path; success shape is static
-    call("PUT", "/api/admin/settings/{section}", "/api/admin/settings/evolution", {"server_url": "http://127.0.0.1:9", "api_key": "k"}, record=False)
-    _, ev = call("POST", "/api/whatsapp/connections", "/api/whatsapp/connections",
-                 {"name": "QR line", "provider": "evolution", "config": {}}, record=False)
-    call("GET", "/api/whatsapp/connections/{cid}/qr", f"/api/whatsapp/connections/{ev['connection']['id']}/qr", record=False)
+    # (a QR number needs a reachable Evolution server, so the QR success shape is documented statically)
+    call("GET", "/api/whatsapp/connections/{cid}/qr", f"/api/whatsapp/connections/{mid_}/qr", record=False)
     # inbox
     _, chats = call("GET", "/api/inbox/chats", "/api/inbox/chats?filter=all")
     chat_id = next(ch["id"] for ch in chats["chats"] if ch["wa_id"] == "573001119014")
@@ -549,7 +549,7 @@ def capture():
     call("DELETE", "/api/playground/sessions/{sid}", f"/api/playground/sessions/{ps['id']}")
     call("DELETE", "/api/agents/{aid}", f"/api/agents/{new_agent['id']}")
     call("DELETE", "/api/knowledge/files/{fid}", f"/api/knowledge/files/{kt['id']}")
-    call("DELETE", "/api/whatsapp/connections/{cid}", f"/api/whatsapp/connections/{ev['connection']['id']}")
+    call("DELETE", "/api/whatsapp/connections/{cid}", f"/api/whatsapp/connections/{mid_}")
     call("POST", "/api/auth/logout", "/api/auth/logout")
     # last: delete a separate workspace
     d = app.test_client()

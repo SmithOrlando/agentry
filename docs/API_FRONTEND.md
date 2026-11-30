@@ -188,7 +188,8 @@ Every backend call in the Vue code, the function it's made from, and the endpoin
 |---|---|---|
 | `load` | `GET /api/whatsapp/connections` | [`GET /api/whatsapp/connections`](API_BACKEND.md#get-api-whatsapp-connections) |
 | `refresh` | `POST /api/whatsapp/connections/&lt;id&gt;/refresh` | [`POST /api/whatsapp/connections/{cid}/refresh`](API_BACKEND.md#post-api-whatsapp-connections-cid-refresh) |
-| `api_create` | `POST /api/whatsapp/connections` | [`POST /api/whatsapp/connections`](API_BACKEND.md#post-api-whatsapp-connections) |
+| `createQR` | `POST /api/whatsapp/connections` | [`POST /api/whatsapp/connections`](API_BACKEND.md#post-api-whatsapp-connections) |
+| `createOther` | `POST /api/whatsapp/connections` | [`POST /api/whatsapp/connections`](API_BACKEND.md#post-api-whatsapp-connections) |
 | `drawQR` | `GET /api/whatsapp/connections/&lt;id&gt;/qr` | [`GET /api/whatsapp/connections/{cid}/qr`](API_BACKEND.md#get-api-whatsapp-connections-cid-qr) |
 | `auto-refresh (polling)` | `POST /api/whatsapp/connections/&lt;id&gt;/refresh` | [`POST /api/whatsapp/connections/{cid}/refresh`](API_BACKEND.md#post-api-whatsapp-connections-cid-refresh) |
 | `simulate` | `POST /api/whatsapp/connections/&lt;id&gt;/simulate` | [`POST /api/whatsapp/connections/{cid}/simulate`](API_BACKEND.md#post-api-whatsapp-connections-cid-simulate) |

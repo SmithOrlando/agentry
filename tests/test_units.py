@@ -101,7 +101,7 @@ def test_router_falls_back_to_platform(app, client, monkeypatch):
     sid = client.post("/api/playground/sessions", json={}).get_json()["id"]
     # Platform default is the placeholder model: no silent "(mock)" answer, the real error is shown.
     r = client.post(f"/api/playground/sessions/{sid}/messages", json={"text": "hello"})
-    assert r.status_code == 502 and "quota" in r.get_json()["error"]
+    assert r.status_code == 424 and "quota" in r.get_json()["error"]
     # Platform default is a real model: fall back to it.
     app.config.update(PLATFORM_LLM_PROVIDER="anthropic", PLATFORM_LLM_MODEL="claude-x", PLATFORM_LLM_API_KEY="k")
     monkeypatch.setattr(Anthropic, "chat", lambda self, *a, **k: LLMResult("hi", "anthropic", "claude-x", 1, 1))
@@ -182,7 +182,7 @@ def test_model_picker_lists_models_and_first_key_uses_an_available_one(client, m
     # any model name can be chosen, including ones the list doesn't show
     client.patch("/api/settings/llm", json={"model": "gemini-3-pro-preview"})
     assert client.get("/api/settings/llm").get_json()["active_model"] == "gemini · gemini-3-pro-preview"
-    assert client.get("/api/settings/providers/openai/models").status_code == 502   # no key saved
+    assert client.get("/api/settings/providers/openai/models").status_code == 424   # no key saved
 
 
 def test_prompt_is_strict_on_business_facts_but_answers_general_questions(app, client):

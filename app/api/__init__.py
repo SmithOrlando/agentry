@@ -13,6 +13,8 @@ def ws() -> int:
     return g.workspace_id
 
 
+# Errors from services we call (AI providers, the WhatsApp server, SMTP) use 424 Failed Dependency, not 502:
+# Cloudflare replaces a 502 from the origin with its own HTML page, hiding the real message from the app.
 def err(message: str, status: int = 400, **extra):
     return jsonify(error=message, **extra), status
 
