@@ -15,7 +15,8 @@
       </div>
       <div class="list-body">
         <div v-if="!chats.length" class="empty small">No chats here.</div>
-        <button v-for="c in chats" :key="c.id" type="button" class="chatrow" :class="{ on: c.id === chatId }" @click="openChat(c.id)">
+        <button v-for="c in chats" :key="c.id" type="button" class="chatrow" :class="{ on: c.id === chatId }"
+                :title="c.handoff_active && c.handoff_reason ? `Needs you: ${c.handoff_reason}` : undefined" @click="openChat(c.id)">
           <span class="avatar" style="width:46px;height:46px" :style="{ background: colorFor(c.wa_id) }">{{ initials(c.contact_name || c.wa_id) }}</span>
           <span class="meta">
             <span class="l1"><b>{{ c.contact_name || phoneLabel(c.wa_id) }}</b>
@@ -24,6 +25,7 @@
               <span v-if="c.unread_count" class="badge" style="height:20px;min-width:20px;font-size:11px">{{ c.unread_count }}</span></span>
             <span class="l3"><i :style="{ background: rowState(c).color }"></i><b :style="{ color: rowState(c).color }">{{ rowState(c).label }}</b>
               <span>·</span><span>{{ c.agent_name || "Unassigned" }}</span><span>·</span><span>{{ c.connection_name }}</span></span>
+            <span v-if="c.handoff_active && c.handoff_reason" class="why">{{ c.handoff_reason }}</span>
           </span>
         </button>
       </div>
@@ -46,6 +48,10 @@
           </div>
         </div>
         <p v-if="chat.opted_out" class="note" style="margin:12px 22px 0">This contact opted out. Agents won’t message them.</p>
+        <p v-if="chat.handoff_active && chat.handoff_reason" class="note needs-note" role="status" style="margin:12px 22px 0">
+          <AppIcon name="alert" size="18" />
+          <span><b>Needs you:</b> {{ chat.handoff_reason }}. The customer hasn’t been sent anything. Reply below, or resume the agent.</span>
+        </p>
 
         <div ref="thread" class="thread">
           <template v-for="item in timeline" :key="item.key">
@@ -291,4 +297,7 @@ onUnmounted(() => clearInterval(poll));
 .col-10 { display: flex; flex-direction: column; gap: 10px; }
 .cap { font-size: 12px; color: var(--mut); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .stats { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--card); }
+.needs-note { border-color: color-mix(in srgb, var(--err) 45%, transparent); }
+.needs-note > :deep(svg) { color: var(--err); flex-shrink: 0; }
+.why { display: block; font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

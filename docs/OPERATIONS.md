@@ -62,7 +62,10 @@ Set a new key, then users re-enter provider keys and reconnect numbers. Nothing 
 ## Routine tasks
 | Task | How |
 |---|---|
-| Create first owner when registration is closed | `docker compose exec api flask --app wsgi create-owner --email … --password …` |
+| Create an owner without the sign-up page (works when sign-ups are closed; no email confirmation) | `docker compose exec api flask --app wsgi create-owner --email … --password …` |
+| Give someone the Admin pages | `docker compose exec api flask --app wsgi make-admin you@example.com` (`--remove` to take it away), or Admin › Users |
+| Someone never got their confirmation email | Admin › Users › **Resend link** or **Mark confirmed**. Check Admin › Email › Send test email first |
+| Replies stuck retrying | Admin › Overview shows "Replies waiting to retry". `sqlite3 agentry.db "SELECT * FROM reply_jobs WHERE status IN ('pending','running')"`; `last_error` says why (often a wrong or out-of-credit key) |
 | Reset a user's password | `python3 -c "from app.security import hash_password as h;print(h('NewPass123'))"` (run in the project folder) then `sqlite3 agentry.db "UPDATE users SET password_hash='<hash>' WHERE email='x@y'"` |
 | Re-index everything (after chunk-size change) | `flask --app wsgi reindex` |
 | Apply retention | `flask --app wsgi purge` (cron, daily) |

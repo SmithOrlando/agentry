@@ -9,8 +9,8 @@ The platform default's provider/model/key are never sent to the browser.
 """
 from __future__ import annotations
 
+import re
 import time
-
 from dataclasses import dataclass
 
 from flask import current_app
@@ -34,14 +34,14 @@ NO_MODEL = "No AI model is set up yet. An admin can add an API key in Settings â
 
 def _platform_candidate() -> Candidate | None:
     """The hidden platform default, or None when there is none (or it is the test-only placeholder)."""
-    cfg = current_app.config
-    if not cfg["PLATFORM_LLM_PROVIDER"]:
+    from ..services import platform  # Admin â€º Model (falls back to the PLATFORM_LLM_* env vars)
+    lm = platform.get("llm")
+    if not lm["provider"] or not lm["model"]:
         return None
-    if cfg["PLATFORM_LLM_PROVIDER"] == "mock" and not cfg.get("ENABLE_TEST_TOOLS"):
+    if lm["provider"] == "mock" and not current_app.config.get("ENABLE_TEST_TOOLS"):
         return None
-    client = make_client(cfg["PLATFORM_LLM_PROVIDER"], cfg["PLATFORM_LLM_API_KEY"],
-                         cfg["PLATFORM_LLM_BASE_URL"], cfg["LLM_TIMEOUT_SECONDS"])
-    return Candidate(cfg["PLATFORM_LLM_PROVIDER"], cfg["PLATFORM_LLM_MODEL"], client, True)
+    client = make_client(lm["provider"], lm["api_key"], lm["base_url"], current_app.config["LLM_TIMEOUT_SECONDS"])
+    return Candidate(lm["provider"], lm["model"], client, True)
 
 
 def _byok_candidate(workspace_id: int, provider: str, model: str) -> Candidate | None:
@@ -94,22 +94,44 @@ def model_ready(workspace_id: int) -> bool:
     return bool(found) and found[0].provider != "mock"
 
 
+_TRANSIENT = re.compile(r"network error|HTTP (408|409|425|429|5\d\d)|timed? ?out|overloaded|no candidates", re.I)
+
+
+def is_transient(error: str) -> bool:
+    """Worth retrying soon: timeouts, rate limits, provider outages. Not wrong keys or bad requests."""
+    return bool(_TRANSIENT.search(error or ""))
+
+
 def generate(workspace_id: int, agent: dict | None, messages: list[dict]) -> LLMResult:
-    """Try each candidate in order; raise LLMError only if all fail."""
+    """Try each candidate in order; raise LLMError only if all fail.
+
+    When every candidate failed with a temporary error, the whole list is tried again after
+    each delay in LLM_QUICK_RETRY_DELAYS (a few seconds), before giving up.
+    """
     llm = get_section(workspace_id, "llm_settings")
-    errors = []
-    for cand in candidates(workspace_id, agent):
-        try:
-            result = cand.client.chat(messages, cand.model, float(llm["temperature"]), int(llm["max_tokens"]))
-        except LLMError as exc:
-            current_app.logger.warning("LLM %s/%s failed: %s", cand.provider, cand.model, exc)
-            errors.append(f"{'platform' if cand.is_platform else cand.provider}: {exc}")
-            continue
-        kind = "platform_tokens" if cand.is_platform else "byok_tokens"
-        record_usage(workspace_id, kind, result.input_tokens + result.output_tokens)
-        if cand.is_platform:  # never leak which model the platform uses
-            result.provider, result.model = "platform", "default"
-        return result
+    cands = candidates(workspace_id, agent)
+    if not cands:
+        raise LLMError(NO_MODEL)
+    delays = [None, *current_app.config.get("LLM_QUICK_RETRY_DELAYS", [])]
+    errors: list[str] = []
+    for attempt, delay in enumerate(delays):
+        if delay:
+            time.sleep(delay)
+        errors = []
+        for cand in cands:
+            try:
+                result = cand.client.chat(messages, cand.model, float(llm["temperature"]), int(llm["max_tokens"]))
+            except LLMError as exc:
+                current_app.logger.warning("LLM %s/%s failed (try %d): %s", cand.provider, cand.model, attempt + 1, exc)
+                errors.append(f"{'platform' if cand.is_platform else cand.provider}: {exc}")
+                continue
+            kind = "platform_tokens" if cand.is_platform else "byok_tokens"
+            record_usage(workspace_id, kind, result.input_tokens + result.output_tokens)
+            if cand.is_platform:  # never leak which model the platform uses
+                result.provider, result.model = "platform", "default"
+            return result
+        if not all(is_transient(e) for e in errors):
+            break  # a wrong key or bad request won't fix itself in a few seconds
     raise LLMError("; ".join(errors) or NO_MODEL)
 
 

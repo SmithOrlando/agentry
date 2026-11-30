@@ -280,3 +280,11 @@ code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Admin pages (platform settings) */
+.ad-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ad-col { display: flex; flex-direction: column; gap: 8px; }
+.ad-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.ad-stat { border: 1px solid var(--bd); border-radius: 18px; padding: 16px; background: var(--bg); display: flex; flex-direction: column; gap: 4px; }
+.ad-stat b { font: 700 28px/1.1 var(--head); }
+.ad-stat span { font-size: 13px; color: var(--mut); }

@@ -102,7 +102,20 @@ def _register_cli(app: Flask) -> None:
     def create_owner(email, password, workspace):
         """Create a workspace + owner without the web form (registration closed)."""
         with app.test_request_context():
-            app.config["ALLOW_REGISTRATION"] = True
+            app.config["_CLI_REGISTER"] = True   # works even when sign-ups are closed; no email check
             client = app.test_client()
             r = client.post("/api/auth/register", json={"email": email, "password": password, "workspace": workspace})
             click.echo(r.get_json())
+
+    @app.cli.command("make-admin")
+    @click.argument("email")
+    @click.option("--remove", is_flag=True, help="Take platform admin access away instead.")
+    def make_admin(email, remove):
+        """Give an existing account platform admin access (the /admin pages)."""
+        from .db import execute, query_one, utcnow
+        user = query_one("SELECT id FROM users WHERE email = ?", [email.strip().lower()])
+        if not user:
+            raise click.ClickException(f"No account with the email {email}")
+        execute("UPDATE users SET is_platform_admin = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?",
+                [0 if remove else 1, None if remove else utcnow(), user["id"]])
+        click.echo(f"{email}: platform admin {'removed' if remove else 'granted'}")

@@ -77,8 +77,12 @@ def load_user():
     g.user = None
     uid = session.get("uid")
     if uid:
-        user = query_one("SELECT id, workspace_id, email, name, role FROM users WHERE id = ?", [uid])
+        user = query_one("SELECT id, workspace_id, email, name, role, is_platform_admin, email_verified_at "
+                         "FROM users WHERE id = ?", [uid])
         if user:
+            user["is_platform_admin"] = bool(user["is_platform_admin"]) or \
+                user["email"].lower() in current_app.config["PLATFORM_ADMIN_EMAILS"]
+            user["email_verified"] = bool(user.pop("email_verified_at"))
             g.user = user
             g.workspace_id = user["workspace_id"]
 
@@ -111,6 +115,18 @@ def role_required(minimum: str):
     return deco
 
 
+def platform_admin_required(view):
+    """The /admin pages: platform settings, not one workspace's."""
+    @functools.wraps(view)
+    @login_required
+    def wrapped(*a, **kw):
+        if not g.user.get("is_platform_admin"):
+            return jsonify(error="forbidden", required="platform_admin"), 403
+        return view(*a, **kw)
+
+    return wrapped
+
+
 # ------------------------------------------------------------ CSRF
 def csrf_token() -> str:
     if "csrf" not in session:
@@ -128,7 +144,8 @@ def check_csrf():
         return
     if not request.path.startswith("/api/"):
         return
-    if request.path in ("/api/auth/login", "/api/auth/register"):
+    # Signed-out endpoints: there is no session (and so no CSRF token) yet.
+    if request.path in ("/api/auth/login", "/api/auth/register", "/api/auth/verify", "/api/auth/resend"):
         return
     sent = request.headers.get("X-CSRF-Token", "")
     if not sent or not hmac.compare_digest(sent, session.get("csrf", "")):

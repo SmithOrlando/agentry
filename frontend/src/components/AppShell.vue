@@ -19,6 +19,7 @@
           <span v-if="attention" class="badge">{{ attention }}</span></RouterLink>
         <RouterLink :to="{ name: 'knowledge' }" active-class="active"><AppIcon name="book" />Knowledge</RouterLink>
         <RouterLink to="/settings" :class="{ active: route.path.startsWith('/settings') }"><AppIcon name="gear" />Settings</RouterLink>
+        <RouterLink v-if="session.user?.is_platform_admin" to="/admin" :class="{ active: route.path.startsWith('/admin') }"><AppIcon name="shield" />Admin</RouterLink>
       </div>
 
       <!-- Pages can add sidebar content here with <Teleport defer to="#side-extra"> (Playground: recent chats). -->
@@ -81,7 +82,8 @@ async function loadStatus() {
   try {
     const [{ connections }, { counts }] = await Promise.all([get("/whatsapp/connections"), get("/inbox/chats", { filter: "drafts" })]);
     numbers.value = connections;
-    attention.value = (counts.unread || 0) + counts.drafts;   // clears once chats are read / drafts handled
+    // unread chats + drafts to review + chats the agent handed to a person
+    attention.value = (counts.unread || 0) + counts.drafts + (counts.needs_you || 0);
   } catch { /* the sidebar is best effort */ }
   refreshSetup();
 }

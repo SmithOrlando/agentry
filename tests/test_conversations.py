@@ -81,12 +81,13 @@ def test_human_reply_takes_over(setup_chat):
     assert SandboxAdapter.sent[-1][1] == "Hi, it's Sam here"
 
 
-def test_model_failure_leaves_a_note_not_a_crash(setup_chat):
+def test_model_failure_schedules_a_retry_not_a_crash(setup_chat):
     client, _, configure = setup_chat
     conn = configure("auto")
     sim(client, conn, "[[FAIL]] please")
     notes = [m for m in messages(client) if m["direction"] == "system"]
-    assert any("could not reply" in n["text"] for n in notes)
+    assert any("Retrying" in n["text"] for n in notes)
+    assert not SandboxAdapter.sent
 
 
 def test_evolution_connection_setup_calls(client, monkeypatch):

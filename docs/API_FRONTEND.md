@@ -82,13 +82,14 @@ const { form, dirty, saving, save, discard, ready } = useSettingsForm(
 
 | Component | Props | Events | Slots | Purpose |
 |---|---|---|---|---|
+| `AdminLayout` | `—` | `—` | — |  |
 | `AppDialog` | `{ open: Boolean, title: String }` | `["update:open"]` | default, actions | Native `<dialog>` modal, open with `v-model:open` |
 | `AppIcon` | `{ name: { type: String, required: true }, size: { type: [Number, String], default: null } }` | `—` | — | Inline stroke icon by name (see the `paths` map in the file) |
 | `AppShell` | `—` | `—` | — | Page frame: sidebar (nav, Finish setup card, number status, user, theme, sign-out), API-offline banner + `<RouterView>`. Pages may teleport extra sidebar content to `#side-extra` |
 | `BrandMark` | `{ size: { type: [Number, String], default: 26 } }` | `—` | — | The AI Wonder Lab logo mark (ring + breathing mint core), shared with the mother project |
 | `ChipsInput` | `{ modelValue: { type: Array, required: true }, label: { type: String, default: "list" }, disabled: Boolean }` | `["update:modelValue"]` | — | Editable list of chips (Enter adds, × removes), use with `v-model` |
 | `ModelPicker` | `{   modelValue: { type: String, default: "" },   models: { type: Array, default: () => [] },   // from GET /settings/providers/<p>/models   loading: Boolean,   disabled: Boolean,   label: { type: String, default: "Model" }, }` | `["update:modelValue"]` | — | Model dropdown filled from `GET /settings/providers/<p>/models`, with “Other (type a name)…” for any model id; use with `v-model` |
-| `SaveBar` | `{ dirty: Boolean, saving: Boolean }` | `["save", "discard"]` | — | Sticky "unsaved changes" bar (only shown to admins) |
+| `SaveBar` | `{ dirty: Boolean, saving: Boolean, platform: Boolean }` | `["save", "discard"]` | — | Sticky "unsaved changes" bar (only shown to admins) |
 | `SegControl` | `{ modelValue: [String, Number], options: { type: Array, required: true }, label: String, tabs: Boolean, disabled: Boolean }` | `["update:modelValue"]` | — | Segmented buttons (radio group or tabs), use with `v-model` |
 | `SettingsGroup` | `{ title: { type: String, required: true }, desc: String }` | `—` | default, action | Titled card section on settings pages |
 | `SettingsLayout` | `—` | `—` | — | Settings sub-menu + title/lead from route meta + `<RouterView>` |
@@ -103,6 +104,7 @@ All routes except `/login` and `/register` require a session; the guard redirect
 |---|---|---|---|
 | `/login` | login | `src/views/AuthView.vue` |  |
 | `/register` | register | `src/views/AuthView.vue` |  |
+| `/verify` | verify | `src/views/VerifyView.vue` | Confirm your email |
 | `/` | playground | `src/views/PlaygroundView.vue` | Playground |
 | `/whatsapp` | whatsapp | `src/views/WhatsAppView.vue` | WhatsApp |
 | `/inbox/:chatId?` | inbox | `src/views/InboxView.vue` | Inbox |
@@ -115,6 +117,13 @@ All routes except `/login` and `/register` require a session; the guard redirect
 | `/settings/team` | settings-team | `src/views/settings/TeamSettings.vue` | Team |
 | `/settings/billing` | settings-billing | `src/views/settings/BillingSettings.vue` | Billing & usage |
 | `/settings/security` | settings-security | `src/views/settings/SecuritySettings.vue` | Security |
+| `/` | admin-overview | `src/views/admin/AdminOverview.vue` | Overview |
+| `/model` | admin-model | `src/views/admin/AdminModel.vue` | Default model |
+| `/agents` | admin-agents | `src/views/admin/AdminAgents.vue` | Starter agents |
+| `/whatsapp` | admin-whatsapp | `src/views/admin/AdminWhatsApp.vue` | WhatsApp server |
+| `/email` | admin-email | `src/views/admin/AdminEmail.vue` | Email |
+| `/signup` | admin-signup | `src/views/admin/AdminSignup.vue` | Sign-up |
+| `/users` | admin-users | `src/views/admin/AdminUsers.vue` | Users |
 | `/:pathMatch(.*)*` | — | redirect → `/` (unknown URLs) |  |
 
 ## 7. What each screen calls *(generated)*
@@ -129,6 +138,15 @@ Every backend call in the Vue code, the function it's made from, and the endpoin
 |---|---|---|
 | `submit` | `POST /api/auth/login` | [`POST /api/auth/login`](API_BACKEND.md#post-api-auth-login) |
 | `submit` | `POST /api/auth/register` | [`POST /api/auth/register`](API_BACKEND.md#post-api-auth-register) |
+| `resend` | `POST /api/auth/resend` | [`POST /api/auth/resend`](API_BACKEND.md#post-api-auth-resend) |
+
+### Confirm email
+
+`frontend/src/views/VerifyView.vue`
+
+| Function | Request | Reference |
+|---|---|---|
+| `on page load` | `POST /api/auth/verify` | [`POST /api/auth/verify`](API_BACKEND.md#post-api-auth-verify) |
 
 ### Session (every page)
 
@@ -293,6 +311,66 @@ Every backend call in the Vue code, the function it's made from, and the endpoin
 | `useSettingsForm (load / save)` | `PATCH /api/settings/whatsapp` | [`PATCH /api/settings/whatsapp`](API_BACKEND.md#patch-api-settings-whatsapp) |
 | `on page load` | `GET /api/agents` | [`GET /api/agents`](API_BACKEND.md#get-api-agents) |
 | `on page load` | `GET /api/whatsapp/connections` | [`GET /api/whatsapp/connections`](API_BACKEND.md#get-api-whatsapp-connections) |
+
+### Admin › Default model
+
+`frontend/src/views/admin/AdminModel.vue`
+
+| Function | Request | Reference |
+|---|---|---|
+| `test` | `POST /api/admin/test/llm` | [`POST /api/admin/test/llm`](API_BACKEND.md#post-api-admin-test-llm) |
+
+### Admin › Email
+
+`frontend/src/views/admin/AdminEmail.vue`
+
+| Function | Request | Reference |
+|---|---|---|
+| `test` | `POST /api/admin/test/email` | [`POST /api/admin/test/email`](API_BACKEND.md#post-api-admin-test-email) |
+
+### Admin › Overview
+
+`frontend/src/views/admin/AdminOverview.vue`
+
+| Function | Request | Reference |
+|---|---|---|
+| `on page load` | `GET /api/admin/overview` | [`GET /api/admin/overview`](API_BACKEND.md#get-api-admin-overview) |
+
+### Admin › Sign-up
+
+`frontend/src/views/admin/AdminSignup.vue`
+
+| Function | Request | Reference |
+|---|---|---|
+| `on page load` | `GET /api/admin/overview` | [`GET /api/admin/overview`](API_BACKEND.md#get-api-admin-overview) |
+
+### Admin › Users
+
+`frontend/src/views/admin/AdminUsers.vue`
+
+| Function | Request | Reference |
+|---|---|---|
+| `load` | `GET /api/admin/users` | [`GET /api/admin/users`](API_BACKEND.md#get-api-admin-users) |
+| `setAdmin` | `PATCH /api/admin/users/&lt;id&gt;` | [`PATCH /api/admin/users/{uid}`](API_BACKEND.md#patch-api-admin-users-uid) |
+| `markVerified` | `PATCH /api/admin/users/&lt;id&gt;` | [`PATCH /api/admin/users/{uid}`](API_BACKEND.md#patch-api-admin-users-uid) |
+| `resend` | `POST /api/admin/users/&lt;id&gt;/resend` | [`POST /api/admin/users/{uid}/resend`](API_BACKEND.md#post-api-admin-users-uid-resend) |
+
+### Admin › WhatsApp server
+
+`frontend/src/views/admin/AdminWhatsApp.vue`
+
+| Function | Request | Reference |
+|---|---|---|
+| `test` | `POST /api/admin/test/evolution` | [`POST /api/admin/test/evolution`](API_BACKEND.md#post-api-admin-test-evolution) |
+
+### Admin › settings pages (shared)
+
+`frontend/src/composables/useAdminSection.js`
+
+| Function | Request | Reference |
+|---|---|---|
+| `useSettingsForm (load / save)` | `GET /api/admin/settings` | [`GET /api/admin/settings`](API_BACKEND.md#get-api-admin-settings) |
+| `useSettingsForm (load / save)` | `PUT /api/admin/settings/&lt;section&gt;` | [`PUT /api/admin/settings/{section}`](API_BACKEND.md#put-api-admin-settings-section) |
 
 ## 8. Conventions
 

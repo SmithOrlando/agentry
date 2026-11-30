@@ -113,7 +113,7 @@ def test_setup_status_and_first_key_switches_workspace(client, monkeypatch):
     def offline(self):
         raise LLMError("offline")
     monkeypatch.setattr(OpenAICompatible, "list_models", offline)   # no network in tests: keep the starter model
-    assert client.get("/api/me").get_json()["setup"] == {"model_ready": False, "real_whatsapp": False, "test_tools": True}
+    assert client.get("/api/me").get_json()["setup"] == {"model_ready": False, "real_whatsapp": False, "test_tools": True, "platform_evolution": False}
     r = client.put("/api/settings/providers/deepseek", json={"api_key": "sk-deep"}).get_json()
     assert r["switched"] and r["settings"]["source"] == "byok" and r["settings"]["model"] == "deepseek-chat"
     assert client.get("/api/me").get_json()["setup"]["model_ready"] is True

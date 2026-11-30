@@ -2,15 +2,21 @@
 
 handle_inbound()  is called by webhooks (fast path: store + enqueue).
 respond()         runs in the worker: rules -> LLM -> send or draft.
+run_due_retries() picks up replies whose model call failed and tries again (retry engine).
 approve_draft(), send_human(), take_over(), resume_agent() back the Inbox UI.
 
 Order of checks for an inbound message (see docs/ARCHITECTURE.md › Reply pipeline):
   dedupe -> opt-out keyword -> contact opted out -> group filter -> mode off / no agent
   -> human handoff active -> handoff keyword -> business hours -> rate limit -> LLM
+
+When the agent needs a person (customer asked, the agent can't answer, or the model stayed
+unreachable after every retry) the chat moves to "Needs you" and NOTHING is sent to the
+customer: a teammate picks it up from the Inbox.
 """
 from __future__ import annotations
 
 import random
+import re
 import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -27,6 +33,16 @@ from . import connections as conn_svc
 from .settings import get_section, get_workspace, record_usage
 
 DEFAULT_RULES = {"handoff": True, "business_hours_only": False, "match_language": True}
+
+# Replies that only promise a person ("I'll check with a teammate") are handoffs in disguise:
+# the agent is told to hand off silently, and this catches it when a model says it anyway.
+_PROMISES_A_PERSON = re.compile(
+    r"\b(check|confirm|verify) (this |that |it )?with (a|my|our|the) (teammate|colleague|team|human|agent)"
+    r"|\b(a|our) (teammate|colleague|team member|human agent) will (get back|follow up|reply|contact|reach)"
+    r"|\blet me (get|find|connect you with|transfer you to) (a|an|our) (teammate|human|agent|colleague|person)"
+    r"|consultar(é|lo)? con (un|una|mi|nuestro|nuestra) (compañer[oa]|equipo|agente)"
+    r"|(un|una) (compañer[oa]|agente) (te|le) (responderá|contactará|escribirá)"
+    r"|(同事|人工客服|客服人员)(会|将)(联系|回复|跟进)", re.I)
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 
@@ -113,8 +129,22 @@ def handle_inbound(conn: dict, msg: Inbound) -> int | None:
     return mid
 
 
-def respond(chat_id: int, inbound_id: int) -> None:
-    """Worker job: decide what to do with one inbound message."""
+def respond(chat_id: int, inbound_id: int, job_id: int | None = None) -> None:
+    """Worker job: decide what to do with one inbound message.
+
+    job_id is set when this is a retry from the retry engine. Unless the attempt fails again
+    (and is rescheduled), the job is closed afterwards.
+    """
+    state = {"rescheduled": False}
+    try:
+        _respond(chat_id, inbound_id, job_id, state)
+    finally:
+        if job_id and not state["rescheduled"]:
+            execute("UPDATE reply_jobs SET status = CASE WHEN status = 'failed' THEN 'failed' ELSE 'done' END, "
+                    "updated_at = ? WHERE id = ?", [utcnow(), job_id])
+
+
+def _respond(chat_id: int, inbound_id: int, job_id: int | None, state: dict) -> None:
     chat = query_one("SELECT * FROM chats WHERE id = ?", [chat_id])
     inbound = query_one("SELECT * FROM messages WHERE id = ?", [inbound_id])
     if not chat or not inbound:
@@ -122,6 +152,9 @@ def respond(chat_id: int, inbound_id: int) -> None:
     latest = query_one("SELECT MAX(id) AS id FROM messages WHERE chat_id = ? AND direction = 'in'", [chat_id])
     if latest["id"] != inbound_id:
         return  # a newer customer message arrived; its own job will answer both
+    # Any older reply still waiting for a retry is now answered by this one.
+    execute("UPDATE reply_jobs SET status = 'cancelled', updated_at = ? WHERE chat_id = ? AND message_id != ? "
+            "AND status = 'pending'", [utcnow(), chat_id, inbound_id])
     ws_id = chat["workspace_id"]
     ws = get_workspace(ws_id)
     wa = ws["whatsapp_settings"]
@@ -155,12 +188,17 @@ def respond(chat_id: int, inbound_id: int) -> None:
             _send(conn, chat, ws["away_message"], agent_id=agent["id"], author="agent")
             update("chats", chat_id, {"last_away_sent_at": utcnow()})
         return
-    # 5. generate
-    reply, sources = _generate(ws_id, agent, chat_id, text)
-    if reply is None:
+    # 5. generate (retried later if the model can't be reached)
+    try:
+        reply, sources = _generate(ws_id, agent, chat_id, text)
+    except LLMError as exc:
+        _model_failed(chat_id, inbound_id, job_id, str(exc), state)
         return
-    if reply.strip() == agents_svc.HANDOFF_TOKEN or agents_svc.HANDOFF_TOKEN in reply:
-        _handoff(chat_id, f"{agent['name']} handed this chat to a human")
+    if agents_svc.HANDOFF_TOKEN in reply:
+        _handoff(chat_id, f"{agent['name']} couldn't answer and handed this chat to you")
+        return
+    if _PROMISES_A_PERSON.search(reply):
+        _handoff(chat_id, f"{agent['name']} needs a teammate to answer this")
         return
     if defaults["sign_replies"]:
         reply = f"{reply}\n— {agent['name']}"
@@ -190,19 +228,66 @@ def _history(chat_id: int, before_text: str | None = None) -> list[dict]:
 
 
 def _generate(ws_id, agent, chat_id, text):
+    """(reply, sources). Raises LLMError when no model answered (after the router's quick retries)."""
     messages, sources = agents_svc.build_messages(ws_id, agent, _history(chat_id, text), text)
-    try:
-        result = router.generate(ws_id, agent, messages)
-    except LLMError as exc:
-        current_app.logger.error("chat %s: all models failed: %s", chat_id, exc)
-        _note(chat_id, "The agent could not reply (model error). Check Settings › Models & API keys.")
-        return None, []
+    result = router.generate(ws_id, agent, messages)
     return result.text, sources
 
 
 def _handoff(chat_id, reason):
-    update("chats", chat_id, {"handoff_active": 1})
-    _note(chat_id, reason)
+    """Move the chat to "Needs you". Nothing is sent to the customer."""
+    update("chats", chat_id, {"handoff_active": 1, "handoff_reason": reason[:200]})
+    _note(chat_id, f"Needs you: {reason}. Nothing was sent to the customer.")
+
+
+# ------------------------------------------------------------------ retry engine
+def _model_failed(chat_id: int, inbound_id: int, job_id: int | None, error: str, state: dict) -> None:
+    """The model didn't answer. Schedule the next try, or hand the chat to a person after the last one."""
+    schedule = current_app.config["LLM_RETRY_SCHEDULE"]
+    job = query_one("SELECT * FROM reply_jobs WHERE id = ?", [job_id]) if job_id else \
+        query_one("SELECT * FROM reply_jobs WHERE message_id = ?", [inbound_id])
+    failures = (job["attempts"] if job else 0) + 1
+    current_app.logger.error("chat %s: model failed (failure %d): %s", chat_id, failures, error)
+    now = datetime.now(timezone.utc)
+    if failures <= len(schedule):
+        due = (now + timedelta(seconds=schedule[failures - 1])).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if job:
+            update("reply_jobs", job["id"], {"attempts": failures, "next_attempt_at": due, "status": "pending",
+                                             "last_error": error[:500], "updated_at": utcnow()})
+        else:
+            insert("reply_jobs", {"chat_id": chat_id, "message_id": inbound_id, "attempts": failures,
+                                  "next_attempt_at": due, "status": "pending", "last_error": error[:500],
+                                  "created_at": utcnow(), "updated_at": utcnow()})
+        state["rescheduled"] = True
+        if failures == 1:
+            total = sum(schedule)
+            span = f"{round(total / 60)} minutes" if total >= 90 else f"{total} seconds"
+            _note(chat_id, f"The AI model didn't answer. Retrying {len(schedule)} more times over the next {span}; "
+                           "nothing has been sent to the customer.")
+        return
+    if job:
+        update("reply_jobs", job["id"], {"attempts": failures, "status": "failed", "last_error": error[:500],
+                                         "updated_at": utcnow()})
+    hint = "Check Settings › Models & API keys" if not router.is_transient(error) else "The provider may be down"
+    _handoff(chat_id, f"the AI model couldn't be reached after {failures} tries. {hint}")
+
+
+def run_due_retries() -> int:
+    """Start every retry that is due. Safe to call from several processes: each job is claimed once."""
+    now = utcnow()
+    # A job left 'running' by a crashed process goes back in the queue after 10 minutes.
+    stale = (datetime.now(timezone.utc) - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    execute("UPDATE reply_jobs SET status = 'pending' WHERE status = 'running' AND updated_at < ?", [stale])
+    started = 0
+    for job in query("SELECT id, chat_id, message_id FROM reply_jobs WHERE status = 'pending' "
+                     "AND next_attempt_at <= ? ORDER BY next_attempt_at LIMIT 50", [now]):
+        cur = get_db().execute("UPDATE reply_jobs SET status = 'running', updated_at = ? "
+                               "WHERE id = ? AND status = 'pending'", [now, job["id"]])
+        get_db().commit()
+        if cur.rowcount == 1:
+            enqueue(respond, job["chat_id"], job["message_id"], job["id"])
+            started += 1
+    return started
 
 
 def _send(conn, chat, text, *, agent_id=None, user_id=None, author="agent", sources=None, existing_id=None):
@@ -254,20 +339,20 @@ def discard_draft(workspace_id: int, message_id: int) -> None:
 def send_human(workspace_id: int, chat_id: int, user_id: int, text: str) -> int:
     chat, conn = _chat_conn(workspace_id, chat_id)
     if not chat["handoff_active"]:
-        update("chats", chat_id, {"handoff_active": 1})
+        update("chats", chat_id, {"handoff_active": 1, "handoff_reason": "A teammate is handling this chat"})
         _note(chat_id, "A teammate took over — the agent is paused")
     return _send(conn, chat, text.strip(), user_id=user_id, author="human")
 
 
 def take_over(workspace_id: int, chat_id: int) -> None:
     _chat_conn(workspace_id, chat_id)
-    update("chats", chat_id, {"handoff_active": 1})
+    update("chats", chat_id, {"handoff_active": 1, "handoff_reason": "A teammate is handling this chat"})
     _note(chat_id, "A teammate took over — the agent is paused")
 
 
 def resume_agent(workspace_id: int, chat_id: int) -> None:
     _chat_conn(workspace_id, chat_id)
-    update("chats", chat_id, {"handoff_active": 0})
+    update("chats", chat_id, {"handoff_active": 0, "handoff_reason": None})
     _note(chat_id, "Agent resumed")
 
 
@@ -281,8 +366,14 @@ def ask_agent(workspace_id: int, chat_id: int) -> int | None:
                      [chat_id])
     if not last:
         raise LookupError("no customer message to answer")
-    reply, sources = _generate(workspace_id, agent, chat_id, last["text"])
-    if reply is None:
+    try:
+        reply, sources = _generate(workspace_id, agent, chat_id, last["text"])
+    except LLMError as exc:
+        current_app.logger.error("chat %s: ask agent failed: %s", chat_id, exc)
+        _note(chat_id, "The agent could not write a draft (model error). Check Settings › Models & API keys.")
+        return None
+    if agents_svc.HANDOFF_TOKEN in reply:
+        _note(chat_id, f"{agent['name']} couldn't answer this from what it knows.")
         return None
     return add_message(chat_id, "out", "agent", reply, "draft", agent_id=agent["id"], sources=sources)
 

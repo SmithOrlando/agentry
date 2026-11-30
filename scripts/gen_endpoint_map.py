@@ -176,6 +176,10 @@ SCREEN = {
     "GeneralSettings.vue": "Settings › General", "ModelsSettings.vue": "Settings › Models & API keys",
     "AgentsSettings.vue": "Settings › Agents", "WhatsAppSettings.vue": "Settings › WhatsApp", "TeamSettings.vue": "Settings › Team",
     "BillingSettings.vue": "Settings › Billing & usage", "SecuritySettings.vue": "Settings › Security",
+    "VerifyView.vue": "Confirm email", "useAdminSection.js": "Admin › settings pages (shared)",
+    "AdminOverview.vue": "Admin › Overview", "AdminModel.vue": "Admin › Default model", "AdminAgents.vue": "Admin › Starter agents",
+    "AdminWhatsApp.vue": "Admin › WhatsApp server", "AdminEmail.vue": "Admin › Email", "AdminSignup.vue": "Admin › Sign-up",
+    "AdminUsers.vue": "Admin › Users",
 }
 
 
@@ -306,8 +310,8 @@ def write_markdown(routes, calls):
     by_screen = defaultdict(list)
     for c in calls:
         by_screen[c["screen"]].append(c)
-    order = ["Login / Register", "Session (every page)", "Sidebar (every page)", "Playground", "WhatsApp", "Inbox", "Knowledge"] + \
-            sorted(s for s in by_screen if s.startswith("Settings"))
+    order = ["Login / Register", "Confirm email", "Session (every page)", "Sidebar (every page)", "Playground", "WhatsApp", "Inbox", "Knowledge"] + \
+            sorted(s for s in by_screen if s.startswith("Settings")) + sorted(s for s in by_screen if s.startswith("Admin"))
     for screen in [s for s in order if s in by_screen]:
         lines += [f"### {screen}", "", f"File: `{by_screen[screen][0]['file']}`", "", "| Action (function in the file) | Calls | Handled by |", "|---|---|---|"]
         seen = set()
@@ -412,7 +416,7 @@ def write_diagram(routes, calls):
 
     screen_order = ["Login / Register", "Session (every page)", "Sidebar (every page)", "Playground", "WhatsApp", "Inbox", "Knowledge"]
     screens = [s for s in screen_order if any(k[0] == s for k in screen_mod)] + sorted({s for s, _ in screen_mod} - set(screen_order))
-    mod_order = ["api/auth.py", "api/playground.py", "api/whatsapp.py", "api/inbox.py", "api/knowledge.py", "api/agents.py", "api/settings.py", "webhooks.py"]
+    mod_order = ["api/auth.py", "api/playground.py", "api/whatsapp.py", "api/inbox.py", "api/knowledge.py", "api/agents.py", "api/settings.py", "api/admin.py", "webhooks.py"]
     mods = [m for m in mod_order if any(k[0] == m or k[1] == m for k in list(screen_mod) + list(mod_svc))]
     svcs = sorted({s for _, s in mod_svc})
     exts = ["LLM provider", "WhatsApp provider", "Public web page"]

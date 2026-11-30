@@ -46,7 +46,10 @@
             </label>
           </div>
           <div class="col-12">
-            <div v-for="f in FIELDS[draft.provider]" :key="f.key" class="field">
+            <p v-if="sharedEvolution" class="note ok-note"><AppIcon name="check" size="18" />
+              <span>Your platform has a WhatsApp server ready. Just connect and scan the QR code.
+                <button class="linkish" type="button" @click="ownServer = true">Use my own Evolution server</button></span></p>
+            <div v-for="f in fields" :key="f.key" class="field">
               <label :for="`f-${f.key}`">{{ f.label }}</label>
               <input :id="`f-${f.key}`" v-model="draft.config[f.key]" class="input" :type="f.type" :placeholder="f.placeholder">
             </div>
@@ -122,6 +125,10 @@ const PROVIDERS = [
 // Sandbox numbers and Simulate are testing tools: only shown when the server enables them (ENABLE_TEST_TOOLS).
 const testTools = computed(() => !!session.setup?.test_tools);
 const providers = computed(() => PROVIDERS.filter((p) => p.id !== "sandbox" || testTools.value));
+// The admin set a shared Evolution server (Admin › WhatsApp): no URL or key to type.
+const ownServer = ref(false);
+const sharedEvolution = computed(() => draft.provider === "evolution" && !!session.setup?.platform_evolution && !ownServer.value);
+const fields = computed(() => (sharedEvolution.value ? [] : FIELDS[draft.provider]));
 const FIELDS = {
   evolution: [{ key: "server_url", label: "Evolution server URL", placeholder: "https://evo.your-domain.com", type: "url" },
     { key: "api_key", label: "Evolution API key", placeholder: "", type: "password" }],
@@ -152,7 +159,7 @@ const qrMessage = ref("Generating…");
 const qrState = ref("Waiting for scan…");
 let qrTimer = null;
 
-watch(() => draft.provider, () => { draft.config = {}; });
+watch(() => draft.provider, () => { draft.config = {}; ownServer.value = false; });
 
 async function load() {
   try { connections.value = (await get("/whatsapp/connections")).connections; } catch (e) { fail(e); }
@@ -234,4 +241,7 @@ onUnmounted(() => clearInterval(qrTimer));
 .col-10 { display: flex; flex-direction: column; gap: 10px; }
 .col-12 { display: flex; flex-direction: column; gap: 12px; }
 .steps { margin: 0; padding-left: 18px; line-height: 2; flex: 1 1 200px; }
+.ok-note { border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.linkish { all: unset; cursor: pointer; color: var(--pri-tx); font-weight: 600; text-decoration: underline; margin-left: 4px; }
+.linkish:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
 </style>

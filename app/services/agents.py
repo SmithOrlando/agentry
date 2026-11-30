@@ -5,22 +5,21 @@ from flask import current_app
 
 from ..db import jdump, jload, query, query_one, utcnow
 from ..knowledge.retrieval import search
+from .platform import STARTER_AGENTS
 from .settings import get_section, get_workspace
 
-TEMPLATES = {
-    "Customer Service": ("Orders, returns, FAQs", "#1F6FEB",
-                         "You are the customer service agent for {business}. Be warm and brief: two or three "
-                         "sentences. Help customers with orders, returns and questions about {business}."),
-    "Project Manager": ("Tasks, deadlines, follow-ups", "#E8590C",
-                        "You coordinate projects for {business}. Confirm dates, owners and next steps clearly. "
-                        "Never promise a date that is not in the sources."),
-    "Marketing": ("Promos, campaigns, new leads", "#D6336C",
-                  "You handle marketing conversations for {business}. Be upbeat and concise, describe current "
-                  "promotions only from the sources, and ask interested people what they are looking for."),
-    "Sales": ("Quotes and product questions", "#0E9F6E",
-              "You answer product and pricing questions for {business}. Quote only prices found in the sources; "
-              "otherwise offer to have a teammate send a quote."),
-}
+# The original starter agents, as (description, color, instructions). New workspaces get the
+# admin's list instead (Admin › Starter agents); see templates().
+TEMPLATES = {a["name"]: (a["description"], a["color"], a["instructions"]) for a in STARTER_AGENTS}
+
+
+def templates() -> dict:
+    """Agent templates offered in Settings › Agents: the platform admin's starter agents."""
+    from . import platform
+    rows = platform.get("agents")["starters"] or STARTER_AGENTS
+    return {a["name"]: (a.get("description", ""), a.get("color", "#1F6FEB"), a.get("instructions", ""))
+            for a in rows if (a.get("name") or "").strip()}
+
 
 HANDOFF_TOKEN = "[HANDOFF]"
 
@@ -70,7 +69,10 @@ def build_messages(workspace_id: int, agent: dict | None, history: list[dict], u
         f"Reply in the customer's language; if unclear, use {ws['default_language']}.",
         # Strict where a wrong answer costs the business; helpful everywhere else.
         f"For facts about {business} itself (prices, stock, opening hours, policies, orders, accounts), use only "
-        "the knowledge sources below and never invent them. If the answer isn't there, say you'll check with a teammate.",
+        "the knowledge sources below and never invent them. " + (
+            f"If the answer isn't there, reply with exactly {HANDOFF_TOKEN} and nothing else: a teammate will take "
+            "over. Never tell the customer you will check with someone."
+            if channel == "whatsapp" else "If the answer isn't there, say you'd need to check with a teammate."),
         f"For anything else (general questions, explanations, small talk), answer helpfully and briefly from general "
         f"knowledge, then offer help with {business} if it fits."
         if defaults.get("general_knowledge", True) else
@@ -80,7 +82,7 @@ def build_messages(workspace_id: int, agent: dict | None, history: list[dict], u
     if channel == "whatsapp":
         rules.append("This is a WhatsApp chat: keep replies short, plain text, no markdown headings.")
         rules.append(f"If the customer asks for a human, is upset, or you cannot help, reply with exactly "
-                     f"{HANDOFF_TOKEN} and nothing else.")
+                     f"{HANDOFF_TOKEN} and nothing else. Don't announce it; the customer won't see it.")
     if defaults["never_topics"]:
         rules.append("Never discuss: " + ", ".join(defaults["never_topics"]) + f". If asked, reply {HANDOFF_TOKEN}."
                      if channel == "whatsapp" else "Politely decline to discuss: " + ", ".join(defaults["never_topics"]) + ".")

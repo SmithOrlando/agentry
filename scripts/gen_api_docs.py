@@ -81,14 +81,26 @@ SPEC = [
                F("name", S, False, "Display name (defaults to the part of the email before @)"),
                F("workspace", S, False, "Business name for the new workspace (ignored with an invite)"),
                F("invite_token", S, False, "Token from an invite link; joins that workspace with the invited role")],
-         returns="`{ok: true}` and a session cookie. New workspaces get four starter agents.",
-         errors=["400 invalid email/short password, or invalid/used invite", "403 registration closed (`ALLOW_REGISTRATION=false`)",
+         returns="`{ok, verify_required}`. When `verify_required` is false a session cookie is set. When true (email "
+                 "confirmation is on and email is set up), nothing is signed in: the response adds `email` and `email_sent`, and the "
+                 "user must open the link we emailed (`POST /api/auth/verify`). New workspaces get the admin's starter agents; "
+                 "the very first account on a fresh install becomes the platform admin. Invited users count as confirmed.",
+         errors=["400 invalid email/short password, or invalid/used invite", "403 sign-ups closed (Admin › Sign-up)",
                  "409 email already registered"]),
     dict(group="Auth", method="POST", path="/api/auth/login", role="public", csrf=False,
          summary="Sign in. Sets the session cookie.",
          body=[F("email", S, True, "Login email"), F("password", S, True, "Password")],
          returns="`{ok: true}` and a session cookie. Call `GET /api/me` next for the CSRF token.",
-         errors=["401 wrong email or password"]),
+         errors=["401 wrong email or password", "403 `code: email_unverified` (with `email`): the account hasn't confirmed its email yet"]),
+    dict(group="Auth", method="POST", path="/api/auth/verify", role="public", csrf=False,
+         summary="Confirm an email address with the token from the link we sent, and sign in.",
+         body=[F("token", S, True, "The `token` query parameter of the link (`/verify?token=…`)")],
+         returns="`{ok: true}` and a session cookie.",
+         errors=["400 `code: expired` (older than VERIFY_TOKEN_HOURS) or `code: invalid`"]),
+    dict(group="Auth", method="POST", path="/api/auth/resend", role="public", csrf=False,
+         summary="Send the confirmation link again. Answers ok for unknown or already-confirmed emails too.",
+         body=[F("email", S, True, "The account's email")],
+         returns="`{ok: true}`", errors=["429 a link was sent less than a minute ago"]),
     dict(group="Auth", method="POST", path="/api/auth/logout", role="public",
          summary="Sign out (clears the session).", returns="`{ok: true}`"),
     dict(group="Auth", method="POST", path="/api/auth/password", role="any signed-in",
@@ -98,7 +110,9 @@ SPEC = [
     dict(group="Auth", method="GET", path="/api/me", role="any signed-in",
          summary="Who is signed in, their workspace, and the CSRF token for write requests.",
          returns="`user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), "
-                 "`setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled} (drives the sidebar's Finish setup card)."),
+                 "`setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled, "
+                 "platform_evolution: the admin set a shared Evolution server, so adding a number needs no server URL or key} (drives the sidebar's Finish setup card). "
+                 "`user` also has `is_platform_admin` (shows the Admin pages) and `email_verified`."),
     # ------------------------------------------------------------------ playground
     dict(group="Playground", method="GET", path="/api/playground/sessions", role="supervisor",
          summary="Your recent Playground chats (max 30, newest first).", returns="`sessions[]` {id, title, agent_id, updated_at}"),
@@ -305,10 +319,63 @@ SPEC = [
          params=[F("conn_id", I, True, "Connection id")], body_note="Meta's standard payload: `entry[].changes[].value.messages[]` (text messages are handled).",
          returns="`{ok: true, handled: n}`", errors=["401 bad signature", "404 unknown connection"]),
     dict(group="Service", method="GET", path="/healthz", role="public", summary="Health check (does a database round-trip).", returns="`{status: \"ok\"}`"),
+    # ------------------------------------------------------------------ platform admin
+    dict(group="Admin", method="GET", path="/api/admin/overview", role="platform admin",
+         summary="Counts across every workspace, what's set up, and the 50 newest workspaces.",
+         returns="`stats` {workspaces, users, unverified, numbers, messages_7d, needs_you, retrying}, `checks` {llm, evolution, email, "
+                 "verification (enforced now), verification_wanted (switched on), registration_open, verify_hours}, "
+                 "`workspaces[]` {id, name, owner, users, numbers, created_at}"),
+    dict(group="Admin", method="GET", path="/api/admin/settings", role="platform admin",
+         summary="Every platform settings section. Secrets are never returned: you get `<field>_set: true|false` instead.",
+         returns="`llm` {provider, model, base_url, api_key_set}, `evolution` {server_url, api_key_set}, `email` {host, port, security, "
+                 "username, password_set, from_email, from_name}, `signup` {allow_registration, require_verification}, "
+                 "`agents` {starters[{name, description, color, instructions}], default_agent, default_mode}. Sections never saved "
+                 "show the environment's values (PLATFORM_LLM_*, EVOLUTION_*, SMTP_*, ALLOW_REGISTRATION)."),
+    dict(group="Admin", method="PUT", path="/api/admin/settings/{section}", role="platform admin",
+         summary="Save one section. Send only the fields to change. A secret is replaced only when a non-empty value is sent; "
+                 "`<field>_clear: true` removes it.",
+         params=[F("section", S, True, "`llm` | `evolution` | `email` | `signup` | `agents`")],
+         body=[F("provider", S, False, "llm: `openai` | `anthropic` | `gemini` | `deepseek` | `qwen` | `openai_compatible` | empty for none"),
+               F("model", S, False, "llm: model id (required with a provider)"), F("api_key", S, False, "llm / evolution: secret, write-only"),
+               F("api_key_clear", B, False, "llm / evolution: remove the saved key"),
+               F("base_url", S, False, "llm: required for openai_compatible"), F("server_url", S, False, "evolution: https://…"),
+               F("host", S, False, "email: SMTP host"), F("port", I, False, "email: usually 587 (STARTTLS) or 465 (SSL)"),
+               F("security", S, False, "email: `starttls` | `ssl` | `none`"), F("username", S, False, "email: SMTP login"),
+               F("password", S, False, "email: secret, write-only"), F("password_clear", B, False, "email: remove the saved password"),
+               F("from_email", S, False, "email: sender address"), F("from_name", S, False, "email: sender name"),
+               F("allow_registration", B, False, "signup: anyone can create an account"),
+               F("require_verification", B, False, "signup: confirm email before first sign-in (enforced once email is set up)"),
+               F("starters", A(O), False, "agents: [{name, description, color, instructions}], at least one, unique names"),
+               F("default_agent", S, False, "agents: name of the starter that answers new chats"),
+               F("default_mode", S, False, "agents: `auto` | `draft` | `off` for new workspaces")],
+         returns="The saved section, same shape as in `GET /api/admin/settings`.",
+         errors=["400 invalid value (unknown provider, model missing, bad URL/address, no starters, duplicate names)", "404 unknown section"]),
+    dict(group="Admin", method="POST", path="/api/admin/test/email", role="platform admin",
+         summary="Send a test email using the saved email settings with any unsaved edits on top.",
+         body=[F("to", S, False, "Recipient (defaults to you)"), F("settings", O, False, "Unsaved email fields to try")],
+         returns="`{ok, to}`", errors=["502 the SMTP server couldn't be reached or refused (message says why)"]),
+    dict(group="Admin", method="POST", path="/api/admin/test/llm", role="platform admin",
+         summary="Check a platform model key (saved, or unsaved edits) and list the models it can use.",
+         body=[F("settings", O, False, "Unsaved llm fields to try")],
+         returns="`{ok, models[]}`", errors=["400 no provider chosen", "502 the provider refused"]),
+    dict(group="Admin", method="POST", path="/api/admin/test/evolution", role="platform admin",
+         summary="Check the shared Evolution API server (saved, or unsaved edits).",
+         body=[F("settings", O, False, "Unsaved evolution fields to try")],
+         returns="`{ok, instances}`", errors=["400 URL or key missing", "502 unreachable, wrong key, or not an Evolution server"]),
+    dict(group="Admin", method="GET", path="/api/admin/users", role="platform admin",
+         summary="People across every workspace (newest 200).", query=[F("q", S, False, "Filter by name, email or workspace")],
+         returns="`users[]` {id, email, name, role, workspace, is_platform_admin, verified, created_at, last_active_at}"),
+    dict(group="Admin", method="PATCH", path="/api/admin/users/{uid}", role="platform admin",
+         summary="Grant or remove platform admin, or mark an email as confirmed.", params=[F("uid", I, True, "User id")],
+         body=[F("is_platform_admin", B, False, "Give or take away the Admin pages"), F("verified", B, False, "true: confirm their email now")],
+         returns="`{ok: true}`", errors=["400 removing your own admin access", "404 no such user"]),
+    dict(group="Admin", method="POST", path="/api/admin/users/{uid}/resend", role="platform admin",
+         summary="Email a user a new confirmation link.", params=[F("uid", I, True, "User id")],
+         returns="`{ok: true}`", errors=["400 already confirmed", "404 no such user", "502 email couldn't be sent"]),
     dict(group="Service", method="GET", path="/", role="public", summary="Service info.", returns="`{service, docs, health}`"),
 ]
 
-GROUP_ORDER = ["Auth", "Playground", "Agents", "Knowledge", "WhatsApp numbers", "Inbox", "Settings", "Team", "Usage & audit", "Webhooks", "Service"]
+GROUP_ORDER = ["Auth", "Playground", "Agents", "Knowledge", "WhatsApp numbers", "Inbox", "Settings", "Team", "Usage & audit", "Admin", "Webhooks", "Service"]
 
 
 # ======================================================================================
@@ -451,6 +518,26 @@ def capture():
     call("DELETE", "/api/team/members/{uid}", f"/api/team/members/{sam['id']}")
     pending = next(i for i in team["invites"])
     call("DELETE", "/api/team/invites/{iid}", f"/api/team/invites/{pending['id']}")
+    # platform admin (the owner is the first account, so the platform admin)
+    call("GET", "/api/admin/overview", "/api/admin/overview")
+    call("PUT", "/api/admin/settings/{section}", "/api/admin/settings/llm",
+         {"provider": "openai", "model": "gpt-4o-mini", "api_key": "sk-proj-EXAMPLE1234"})
+    call("PUT", "/api/admin/settings/{section}", "/api/admin/settings/llm", {"provider": "mock", "model": "mock-1", "api_key_clear": True}, record=False)
+    call("GET", "/api/admin/settings", "/api/admin/settings")
+    call("POST", "/api/admin/test/llm", "/api/admin/test/llm", {"settings": {}})
+    call("POST", "/api/admin/test/email", "/api/admin/test/email", {"to": "owner@example.com", "settings": {"host": "127.0.0.1", "port": 9, "from_email": "no-reply@example.com"}})
+    call("POST", "/api/admin/test/evolution", "/api/admin/test/evolution", {"settings": {"server_url": "http://127.0.0.1:9", "api_key": "k"}})
+    _, au = call("GET", "/api/admin/users", "/api/admin/users?q=example.com")
+    me_id = next(u["id"] for u in au["users"] if u["email"] == "owner@example.com")
+    call("PATCH", "/api/admin/users/{uid}", f"/api/admin/users/{me_id}", {"verified": True})
+    call("POST", "/api/admin/users/{uid}/resend", f"/api/admin/users/{me_id}/resend")
+    pub = app.test_client()
+    r = pub.post("/api/auth/verify", json={"token": "not-a-real-token"})
+    ex[("POST", "/api/auth/verify")] = {"status": r.status_code, "request_url": "/api/auth/verify", "request": {"token": "not-a-real-token"},
+                                        "response": r.get_json()}
+    r = pub.post("/api/auth/resend", json={"email": "someone@example.com"})
+    ex[("POST", "/api/auth/resend")] = {"status": r.status_code, "request_url": "/api/auth/resend", "request": {"email": "someone@example.com"},
+                                        "response": r.get_json()}
     call("POST", "/api/auth/password", "/api/auth/password", {"current": "correct-horse", "new": "correct-horse-2"})
     call("GET", "/api/usage", "/api/usage")
     call("GET", "/api/audit", "/api/audit")
@@ -783,8 +870,8 @@ def write_frontend_md():
     by_screen = {}
     for c in calls:
         by_screen.setdefault(c["screen"], []).append(c)
-    order = ["Login / Register", "Session (every page)", "Sidebar (every page)", "Playground", "WhatsApp", "Inbox", "Knowledge"] + \
-        sorted(s for s in by_screen if s.startswith("Settings"))
+    order = ["Login / Register", "Confirm email", "Session (every page)", "Sidebar (every page)", "Playground", "WhatsApp", "Inbox", "Knowledge"] + \
+        sorted(s for s in by_screen if s.startswith("Settings")) + sorted(s for s in by_screen if s.startswith("Admin"))
     for scr in [s for s in order if s in by_screen]:
         L += [f"### {scr}", "", f"`{by_screen[scr][0]['file']}`", "", "| Function | Request | Reference |", "|---|---|---|"]
         seen = set()

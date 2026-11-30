@@ -19,14 +19,14 @@ def agents_list():
     for a in rows:
         a["active_model"] = router.describe_active_model(ws(), {**a, "model_override": jdump(a["model_override"])
                                                                 if a["model_override"] else None})
-    return jsonify(agents=rows, templates=list(agents_svc.TEMPLATES))
+    return jsonify(agents=rows, templates=list(agents_svc.templates()))
 
 
 @bp.post("/agents")
 @role_required("admin")
 def agents_create():
     d = body()
-    tpl = agents_svc.TEMPLATES.get(d.get("template") or "")
+    tpl = agents_svc.templates().get(d.get("template") or "")
     if tpl and not d.get("name"):
         d["name"] = d["template"]
     if tpl:

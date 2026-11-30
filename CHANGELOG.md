@@ -148,3 +148,26 @@
   (`src/markdown.js`, a small dependency-free renderer that escapes all HTML first).
 - **Delete Playground chats:** a bin icon on each recent chat (shown on hover, always on touch screens) and a
   **Delete** button in the Playground header.
+
+## 1.6.0 (2026-11-30)
+- **Admin pages (`/admin`) for the platform admin**, separate from each workspace's Settings and hidden from everyone
+  else. Overview of all workspaces; **Default model** (provider, key, model, with Test key); **Starter agents** and
+  the default agent and reply mode for new workspaces; **WhatsApp server** (a shared Evolution API, so adding a number
+  is just a QR scan); **Email** (SMTP, with Send test email); **Sign-up**; **Users** (confirm emails, grant admin).
+  Secrets are stored encrypted and never returned. Admin values override the `PLATFORM_LLM_*`, `EVOLUTION_*`,
+  `SMTP_*` and `ALLOW_REGISTRATION` environment variables once saved.
+- Who is admin: the first account on a fresh install (on an existing install, the oldest owner), anyone in
+  `PLATFORM_ADMIN_EMAILS`, or `flask make-admin EMAIL`.
+- **Retry engine.** When no model answers, temporary errors (timeouts, rate limits, 5xx) get quick retries; then the
+  reply is retried after 30 s, 2 min and 10 min (`LLM_RETRY_SCHEDULE`, stored in the new `reply_jobs` table so a
+  restart doesn't lose it). A newer customer message replaces a pending retry. After the last try the chat goes to
+  **Needs you**.
+- **Handoffs never message the customer.** When the agent can't answer from its sources, the customer asks for a
+  person, or the model stays down, the chat moves to **Needs you** with the reason shown in the Inbox, and nothing
+  is sent. The WhatsApp prompt no longer tells the agent to say "I'll check with a teammate"; replies that only
+  promise a person anyway are caught and handed off silently. The Inbox badge now includes Needs-you chats.
+- **Email confirmation.** Anyone can create an account (no limit). Once the admin sets up email, new accounts get
+  a confirmation link and sign in after opening it (`POST /api/auth/verify`, `/api/auth/resend`, new `/verify`
+  page and "Check your inbox" screen). Invited teammates and existing accounts count as confirmed. Without email
+  set up, accounts are confirmed automatically so sign-ups never get stuck.
+- Migration `004_admin_retries_verification.sql`. 21 new tests (62 total).

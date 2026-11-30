@@ -52,6 +52,11 @@ def get(workspace_id: int, conn_id: int) -> dict | None:
 
 def adapter_for(conn: dict) -> Adapter:
     cfg = decrypt_json(conn["config_enc"]) if conn["config_enc"] else {}
+    if conn["provider"] == "evolution" and cfg.get("use_platform"):
+        # Linked through the admin's shared Evolution server: always use its current URL and key.
+        from . import platform
+        evo = platform.get("evolution")
+        cfg["server_url"], cfg["api_key"] = evo["server_url"], evo["api_key"]
     if conn["provider"] == "meta_cloud":
         cfg.setdefault("graph_version", current_app.config["META_GRAPH_VERSION"])
     return ADAPTERS[conn["provider"]](cfg, current_app.config["WHATSAPP_HTTP_TIMEOUT"])
@@ -60,7 +65,15 @@ def adapter_for(conn: dict) -> Adapter:
 def create(workspace_id: int, name: str, provider: str, config: dict, phone_number: str = "") -> dict:
     if provider not in ADAPTERS or (provider == "sandbox" and not current_app.config.get("ENABLE_TEST_TOOLS")):
         raise ValueError("unknown provider")
-    missing = [k for k in REQUIRED[provider] if not str(config.get(k, "")).strip()]
+    if provider == "evolution" and not (str(config.get("server_url", "")).strip() and str(config.get("api_key", "")).strip()):
+        from . import platform
+        if platform.evolution_ready():  # no server given: use the admin's shared one
+            config = {"use_platform": True, **({"instance": config["instance"]} if config.get("instance") else {})}
+            missing = []
+        else:
+            missing = [k for k in REQUIRED[provider] if not str(config.get(k, "")).strip()]
+    else:
+        missing = [k for k in REQUIRED[provider] if not str(config.get(k, "")).strip()]
     if missing:
         raise ValueError("missing: " + ", ".join(missing))
     if provider == "evolution":

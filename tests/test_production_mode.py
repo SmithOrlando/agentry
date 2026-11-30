@@ -15,7 +15,7 @@ def prod(tmp_path):
 
 def test_no_model_says_so_instead_of_faking_a_reply(prod):
     me = prod.get("/api/me").get_json()
-    assert me["setup"] == {"model_ready": False, "real_whatsapp": False, "test_tools": False}
+    assert me["setup"] == {"model_ready": False, "real_whatsapp": False, "test_tools": False, "platform_evolution": False}
     sid = prod.post("/api/playground/sessions", json={}).get_json()["id"]
     r = prod.post(f"/api/playground/sessions/{sid}/messages", json={"text": "hello"})
     assert r.status_code == 502 and "Settings" in r.get_json()["error"] and "mock" not in r.get_data(as_text=True)

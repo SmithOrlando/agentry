@@ -17,4 +17,4 @@ def err(message: str, status: int = 400, **extra):
     return jsonify(error=message, **extra), status
 
 
-from . import auth, playground, agents, knowledge, whatsapp, inbox, settings  # noqa: E402,F401
+from . import auth, playground, agents, knowledge, whatsapp, inbox, settings, admin  # noqa: E402,F401

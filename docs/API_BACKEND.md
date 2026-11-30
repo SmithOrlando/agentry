@@ -31,7 +31,7 @@ curl -b jar -H "X-CSRF-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"
 
 ## Endpoints
 
-- **Auth**: [`POST /api/auth/register`](#post-api-auth-register) · [`POST /api/auth/login`](#post-api-auth-login) · [`POST /api/auth/logout`](#post-api-auth-logout) · [`POST /api/auth/password`](#post-api-auth-password) · [`GET /api/me`](#get-api-me)
+- **Auth**: [`POST /api/auth/register`](#post-api-auth-register) · [`POST /api/auth/login`](#post-api-auth-login) · [`POST /api/auth/verify`](#post-api-auth-verify) · [`POST /api/auth/resend`](#post-api-auth-resend) · [`POST /api/auth/logout`](#post-api-auth-logout) · [`POST /api/auth/password`](#post-api-auth-password) · [`GET /api/me`](#get-api-me)
 - **Playground**: [`GET /api/playground/sessions`](#get-api-playground-sessions) · [`POST /api/playground/sessions`](#post-api-playground-sessions) · [`GET /api/playground/sessions/{sid}`](#get-api-playground-sessions-sid) · [`DELETE /api/playground/sessions/{sid}`](#delete-api-playground-sessions-sid) · [`POST /api/playground/sessions/{sid}/messages`](#post-api-playground-sessions-sid-messages)
 - **Agents**: [`GET /api/agents`](#get-api-agents) · [`POST /api/agents`](#post-api-agents) · [`PATCH /api/agents/{aid}`](#patch-api-agents-aid) · [`DELETE /api/agents/{aid}`](#delete-api-agents-aid)
 - **Knowledge**: [`GET /api/knowledge/files`](#get-api-knowledge-files) · [`POST /api/knowledge/files`](#post-api-knowledge-files) · [`POST /api/knowledge/text`](#post-api-knowledge-text) · [`POST /api/knowledge/url`](#post-api-knowledge-url) · [`PATCH /api/knowledge/files/{fid}`](#patch-api-knowledge-files-fid) · [`POST /api/knowledge/files/{fid}/reindex`](#post-api-knowledge-files-fid-reindex) · [`DELETE /api/knowledge/files/{fid}`](#delete-api-knowledge-files-fid)
@@ -40,6 +40,7 @@ curl -b jar -H "X-CSRF-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"
 - **Settings**: [`GET /api/settings/general`](#get-api-settings-general) · [`PATCH /api/settings/general`](#patch-api-settings-general) · [`DELETE /api/settings/workspace`](#delete-api-settings-workspace) · [`GET /api/settings/llm`](#get-api-settings-llm) · [`PATCH /api/settings/llm`](#patch-api-settings-llm) · [`PUT /api/settings/providers/{provider}`](#put-api-settings-providers-provider) · [`DELETE /api/settings/providers/{provider}`](#delete-api-settings-providers-provider) · [`GET /api/settings/providers/{provider}/models`](#get-api-settings-providers-provider-models) · [`POST /api/settings/providers/{provider}/test`](#post-api-settings-providers-provider-test) · [`GET /api/settings/whatsapp`](#get-api-settings-whatsapp) · [`PATCH /api/settings/whatsapp`](#patch-api-settings-whatsapp) · [`GET /api/settings/agent-defaults`](#get-api-settings-agent-defaults) · [`PATCH /api/settings/agent-defaults`](#patch-api-settings-agent-defaults) · [`GET /api/settings/security`](#get-api-settings-security) · [`PATCH /api/settings/security`](#patch-api-settings-security)
 - **Team**: [`GET /api/team`](#get-api-team) · [`POST /api/team/invites`](#post-api-team-invites) · [`DELETE /api/team/invites/{iid}`](#delete-api-team-invites-iid) · [`PATCH /api/team/members/{uid}`](#patch-api-team-members-uid) · [`DELETE /api/team/members/{uid}`](#delete-api-team-members-uid)
 - **Usage & audit**: [`GET /api/usage`](#get-api-usage) · [`GET /api/audit`](#get-api-audit) · [`GET /api/export`](#get-api-export)
+- **Admin**: [`GET /api/admin/overview`](#get-api-admin-overview) · [`GET /api/admin/settings`](#get-api-admin-settings) · [`PUT /api/admin/settings/{section}`](#put-api-admin-settings-section) · [`POST /api/admin/test/email`](#post-api-admin-test-email) · [`POST /api/admin/test/llm`](#post-api-admin-test-llm) · [`POST /api/admin/test/evolution`](#post-api-admin-test-evolution) · [`GET /api/admin/users`](#get-api-admin-users) · [`PATCH /api/admin/users/{uid}`](#patch-api-admin-users-uid) · [`POST /api/admin/users/{uid}/resend`](#post-api-admin-users-uid-resend)
 - **Webhooks**: [`POST /webhooks/{provider}/{conn_id}/{token}`](#post-webhooks-provider-conn-id-token) · [`GET /webhooks/meta/{conn_id}`](#get-webhooks-meta-conn-id) · [`POST /webhooks/meta/{conn_id}`](#post-webhooks-meta-conn-id)
 - **Service**: [`GET /healthz`](#get-healthz) · [`GET /`](#get)
 
@@ -61,7 +62,7 @@ Create a workspace and its owner (or join a workspace with an invite).
 | `workspace` | string | no | Business name for the new workspace (ignored with an invite) |
 | `invite_token` | string | no | Token from an invite link; joins that workspace with the invited role |
 
-**Returns:** `{ok: true}` and a session cookie. New workspaces get four starter agents.
+**Returns:** `{ok, verify_required}`. When `verify_required` is false a session cookie is set. When true (email confirmation is on and email is set up), nothing is signed in: the response adds `email` and `email_sent`, and the user must open the link we emailed (`POST /api/auth/verify`). New workspaces get the admin's starter agents; the very first account on a fresh install becomes the platform admin. Invited users count as confirmed.
 
 Example request:
 
@@ -81,11 +82,12 @@ Example response `200`:
 
 ```json
 {
-  "ok": true
+  "ok": true,
+  "verify_required": false
 }
 ```
 
-**Errors:** `400` invalid email/short password, or invalid/used invite · `403` registration closed (`ALLOW_REGISTRATION=false`) · `409` email already registered
+**Errors:** `400` invalid email/short password, or invalid/used invite · `403` sign-ups closed (Admin › Sign-up) · `409` email already registered
 
 ---
 
@@ -124,7 +126,82 @@ Example response `200`:
 }
 ```
 
-**Errors:** `401` wrong email or password
+**Errors:** `401` wrong email or password · `403` `code: email_unverified` (with `email`): the account hasn't confirmed its email yet
+
+---
+
+### `POST /api/auth/verify`
+
+Confirm an email address with the token from the link we sent, and sign in.
+
+**Role:** none (public)
+
+**Request body** (application/json)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `token` | string | yes | The `token` query parameter of the link (`/verify?token=…`) |
+
+**Returns:** `{ok: true}` and a session cookie.
+
+Example request:
+
+```http
+POST /api/auth/verify
+Content-Type: application/json
+
+{
+  "token": "not-a-real-token"
+}
+```
+
+Example response `400`:
+
+```json
+{
+  "code": "invalid",
+  "error": "This link isn't valid. Check you copied all of it."
+}
+```
+
+**Errors:** `400` `code: expired` (older than VERIFY_TOKEN_HOURS) or `code: invalid`
+
+---
+
+### `POST /api/auth/resend`
+
+Send the confirmation link again. Answers ok for unknown or already-confirmed emails too.
+
+**Role:** none (public)
+
+**Request body** (application/json)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `email` | string | yes | The account's email |
+
+**Returns:** `{ok: true}`
+
+Example request:
+
+```http
+POST /api/auth/resend
+Content-Type: application/json
+
+{
+  "email": "someone@example.com"
+}
+```
+
+Example response `200`:
+
+```json
+{
+  "ok": true
+}
+```
+
+**Errors:** `429` a link was sent less than a minute ago
 
 ---
 
@@ -197,7 +274,7 @@ Who is signed in, their workspace, and the CSRF token for write requests.
 
 **Role:** any signed-in user
 
-**Returns:** `user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), `setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled} (drives the sidebar's Finish setup card).
+**Returns:** `user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), `setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled, platform_evolution: the admin set a shared Evolution server, so adding a number needs no server URL or key} (drives the sidebar's Finish setup card). `user` also has `is_platform_admin` (shows the Admin pages) and `email_verified`.
 
 Example request:
 
@@ -209,15 +286,18 @@ Example response `200`:
 
 ```json
 {
-  "csrf": "gBGP2rEX0iBHXAd7s4Yo6uZngFil2G8XuLsVX97EXBE",
+  "csrf": "NvlY3RL5HYFwacdlMtU2kodQcVCjIySD-NmWJKKAGRg",
   "setup": {
     "model_ready": false,
+    "platform_evolution": false,
     "real_whatsapp": false,
     "test_tools": true
   },
   "user": {
     "email": "owner@example.com",
+    "email_verified": true,
     "id": 1,
+    "is_platform_admin": true,
     "name": "Ana Owner",
     "role": "owner",
     "workspace_id": 1
@@ -256,7 +336,7 @@ Example response `200`:
       "agent_id": 1,
       "id": 1,
       "title": "What is the return policy for sale items?",
-      "updated_at": "2026-11-21T03:48:53Z"
+      "updated_at": "2026-11-30T05:36:43Z"
     }
   ]
 }
@@ -325,7 +405,7 @@ Example response `200`:
 {
   "messages": [
     {
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "id": 1,
       "meta": {},
       "role": "user",
@@ -333,7 +413,7 @@ Example response `200`:
       "text": "What is the return policy for sale items?"
     },
     {
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "id": 2,
       "meta": {
         "agent": "Customer Service",
@@ -351,10 +431,10 @@ Example response `200`:
   ],
   "session": {
     "agent_id": 1,
-    "created_at": "2026-11-21T03:48:53Z",
+    "created_at": "2026-11-30T05:36:43Z",
     "id": 1,
     "title": "What is the return policy for sale items?",
-    "updated_at": "2026-11-21T03:48:53Z",
+    "updated_at": "2026-11-30T05:36:43Z",
     "user_id": 1,
     "workspace_id": 1
   }
@@ -482,14 +562,14 @@ Example response `200`:
       "active_model": "Platform default",
       "chat_count": 0,
       "color": "#1F6FEB",
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:42Z",
       "description": "Orders, returns, FAQs",
       "file_count": 0,
       "id": 1,
       "instructions": "You are the customer service agent for {business}. Be warm and brief: two or three sentences. Help customers with orders, returns and que…",
       "model_override": null,
       "name": "Customer Service",
-      "updated_at": "2026-11-21T03:48:53Z",
+      "updated_at": "2026-11-30T05:36:42Z",
       "workspace_id": 1
     },
     {
@@ -497,14 +577,14 @@ Example response `200`:
       "active_model": "Platform default",
       "chat_count": 0,
       "color": "#E8590C",
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:42Z",
       "description": "Tasks, deadlines, follow-ups",
       "file_count": 0,
       "id": 2,
       "instructions": "You coordinate projects for {business}. Confirm dates, owners and next steps clearly. Never promise a date that is not in the sources.",
       "model_override": null,
       "name": "Project Manager",
-      "updated_at": "2026-11-21T03:48:53Z",
+      "updated_at": "2026-11-30T05:36:42Z",
       "workspace_id": 1
     },
     "… 2 more"
@@ -675,7 +755,7 @@ Example response `200`:
         }
       ],
       "chunk_count": 0,
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "error": "That address is not allowed",
       "filename": "http://127.0.0.1/internal",
       "id": 3,
@@ -683,7 +763,7 @@ Example response `200`:
       "size_bytes": 0,
       "source_url": "http://127.0.0.1/internal",
       "status": "failed",
-      "updated_at": "2026-11-21T03:48:53Z"
+      "updated_at": "2026-11-30T05:36:43Z"
     },
     {
       "agents": [
@@ -693,7 +773,7 @@ Example response `200`:
         }
       ],
       "chunk_count": 1,
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "error": null,
       "filename": "shipping.txt",
       "id": 2,
@@ -701,7 +781,7 @@ Example response `200`:
       "size_bytes": 43,
       "source_url": null,
       "status": "ready",
-      "updated_at": "2026-11-21T03:48:53Z"
+      "updated_at": "2026-11-30T05:36:43Z"
     },
     "… 1 more"
   ],
@@ -968,19 +1048,19 @@ Example response `200`:
   "connections": [
     {
       "account_name": "",
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "default_agent_id": 1,
       "default_mode": "draft",
       "id": 1,
-      "last_event_at": "2026-11-21T03:48:53Z",
-      "last_message_at": "2026-11-21T03:48:53Z",
+      "last_event_at": "2026-11-30T05:36:43Z",
+      "last_message_at": "2026-11-30T05:36:43Z",
       "name": "Support line",
       "phone_number": "+57 300 000 4821",
       "profile_picture": "",
       "provider": "sandbox",
       "status": "connected",
       "status_detail": "",
-      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/xoE_JEQ4r3WHKNoSFvMFGrl_EkHUrFT-"
+      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE"
     }
   ]
 }
@@ -1025,7 +1105,7 @@ Example response `201`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-21T03:48:53Z",
+    "created_at": "2026-11-30T05:36:43Z",
     "default_agent_id": null,
     "default_mode": null,
     "id": 1,
@@ -1036,7 +1116,7 @@ Example response `201`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/xoE_JEQ4r3WHKNoSFvMFGrl_EkHUrFT-"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE"
   }
 }
 ```
@@ -1086,7 +1166,7 @@ Example response `200`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-21T03:48:53Z",
+    "created_at": "2026-11-30T05:36:43Z",
     "default_agent_id": 1,
     "default_mode": "draft",
     "id": 1,
@@ -1097,7 +1177,7 @@ Example response `200`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/xoE_JEQ4r3WHKNoSFvMFGrl_EkHUrFT-"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE"
   }
 }
 ```
@@ -1191,7 +1271,7 @@ Example response `200`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-21T03:48:53Z",
+    "created_at": "2026-11-30T05:36:43Z",
     "default_agent_id": 1,
     "default_mode": "draft",
     "id": 1,
@@ -1202,7 +1282,7 @@ Example response `200`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/xoE_JEQ4r3WHKNoSFvMFGrl_EkHUrFT-"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE"
   }
 }
 ```
@@ -1288,16 +1368,17 @@ Example response `200`:
 {
   "chats": [
     {
-      "agent_color": null,
-      "agent_id": null,
-      "agent_name": null,
+      "agent_color": "#1F6FEB",
+      "agent_id": 1,
+      "agent_name": "Customer Service",
       "connection_id": 2,
       "connection_name": "Official line",
       "contact_name": "Luis",
-      "drafts": 0,
+      "drafts": 1,
       "handoff_active": 0,
+      "handoff_reason": null,
       "id": 2,
-      "last_message_at": "2026-11-21T03:48:53Z",
+      "last_message_at": "2026-11-30T05:36:43Z",
       "last_message_preview": "Hola",
       "mode": "draft",
       "unread_count": 1,
@@ -1312,8 +1393,9 @@ Example response `200`:
       "contact_name": "Maria López",
       "drafts": 2,
       "handoff_active": 0,
+      "handoff_reason": null,
       "id": 1,
-      "last_message_at": "2026-11-21T03:48:53Z",
+      "last_message_at": "2026-11-30T05:36:43Z",
       "last_message_preview": "And shipping to Bogota?",
       "mode": "draft",
       "unread_count": 2,
@@ -1322,7 +1404,7 @@ Example response `200`:
   ],
   "counts": {
     "all_": 2,
-    "drafts": 1,
+    "drafts": 2,
     "needs_you": 0,
     "unread": 2
   }
@@ -1367,12 +1449,13 @@ Example response `200`:
     "connection_name": "Support line",
     "contact_id": 1,
     "contact_name": "Maria López",
-    "contact_since": "2026-11-21T03:48:53Z",
-    "created_at": "2026-11-21T03:48:53Z",
+    "contact_since": "2026-11-30T05:36:43Z",
+    "created_at": "2026-11-30T05:36:43Z",
     "handoff_active": 0,
+    "handoff_reason": null,
     "id": 1,
     "last_away_sent_at": null,
-    "last_message_at": "2026-11-21T03:48:53Z",
+    "last_message_at": "2026-11-30T05:36:43Z",
     "last_message_preview": "And shipping to Bogota?",
     "mode": "draft",
     "opted_out": 0,
@@ -1390,7 +1473,7 @@ Example response `200`:
     {
       "agent_name": null,
       "author": "customer",
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "direction": "in",
       "error": null,
       "id": 1,
@@ -1402,7 +1485,7 @@ Example response `200`:
     {
       "agent_name": "Customer Service",
       "author": "agent",
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "direction": "out",
       "error": null,
       "id": 2,
@@ -1421,7 +1504,7 @@ Example response `200`:
   "stats": {
     "agent_replies": 0,
     "drafts_approved": 0,
-    "first_message": "2026-11-21T03:48:53Z"
+    "first_message": "2026-11-30T05:36:43Z"
   }
 }
 ```
@@ -1550,7 +1633,7 @@ Example response `201`:
 
 ```json
 {
-  "id": 8
+  "id": 9
 }
 ```
 
@@ -1646,7 +1729,7 @@ Example response `201`:
 
 ```json
 {
-  "id": 6
+  "id": 7
 }
 ```
 
@@ -1693,7 +1776,7 @@ Example response `200`:
     "agent_id": 1,
     "author": "agent",
     "chat_id": 1,
-    "created_at": "2026-11-21T03:48:53Z",
+    "created_at": "2026-11-30T05:36:43Z",
     "direction": "out",
     "error": null,
     "id": 2,
@@ -1727,7 +1810,7 @@ Throw a draft away.
 Example request:
 
 ```http
-POST /api/inbox/messages/6/discard
+POST /api/inbox/messages/7/discard
 ```
 
 Example response `200`:
@@ -2164,7 +2247,7 @@ Example response `200`:
 
 ```json
 {
-  "default_agent_id": null,
+  "default_agent_id": 1,
   "default_mode": "draft",
   "delay_max": 8,
   "delay_min": 3,
@@ -2216,7 +2299,7 @@ Example response `200`:
 
 ```json
 {
-  "default_agent_id": null,
+  "default_agent_id": 1,
   "default_mode": "draft",
   "delay_max": 8,
   "delay_min": 3,
@@ -2399,13 +2482,13 @@ Example response `200`:
 {
   "invites": [
     {
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "email": "lee@example.com",
       "id": 2,
       "role": "supervisor"
     },
     {
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "email": "sam@example.com",
       "id": 1,
       "role": "supervisor"
@@ -2416,7 +2499,7 @@ Example response `200`:
     {
       "email": "owner@example.com",
       "id": 1,
-      "last_active_at": "2026-11-21T03:48:53Z",
+      "last_active_at": "2026-11-30T05:36:43Z",
       "name": "Ana Owner",
       "role": "owner"
     }
@@ -2460,11 +2543,11 @@ Example response `201`:
   "invites": [
     {
       "email": "sam@example.com",
-      "link": "https://agents.example.com/register?invite=fZwSRM7kxLxRywhlffKm-Pi9Jq3Px7wP"
+      "link": "https://agents.example.com/register?invite=rd47-b_kY4xidYlOp_cUDyshgCTNuVpJ"
     },
     {
       "email": "lee@example.com",
-      "link": "https://agents.example.com/register?invite=t_z1QcQn353qTMmPbwVzqZooy6tpBBN7"
+      "link": "https://agents.example.com/register?invite=owyumXUvhinQCXlx_wfJmOBiCa82PY1U"
     }
   ]
 }
@@ -2599,11 +2682,11 @@ Example response `200`:
 
 ```json
 {
-  "agent_replies": 2,
+  "agent_replies": 3,
   "byok_tokens": 0,
   "numbers": 3,
   "period_start": "2026-11-01T00:00:00Z",
-  "platform_tokens": 1065,
+  "platform_tokens": 1453,
   "storage_bytes": 102
 }
 ```
@@ -2631,17 +2714,17 @@ Example response `200`:
   "entries": [
     {
       "action": "changed password",
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:44Z",
       "target": "",
       "user_name": "Ana Owner"
     },
     {
-      "action": "removed member",
-      "created_at": "2026-11-21T03:48:53Z",
-      "target": "sam@example.com",
+      "action": "changed user",
+      "created_at": "2026-11-30T05:36:43Z",
+      "target": "owner@example.com: nothing",
       "user_name": "Ana Owner"
     },
-    "… 19 more"
+    "… 22 more"
   ]
 }
 ```
@@ -2684,19 +2767,19 @@ Example response `200`:
   "chats": [
     {
       "agent_id": 1,
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "id": 1,
       "messages": [
         {
           "author": "customer",
-          "created_at": "2026-11-21T03:48:53Z",
+          "created_at": "2026-11-30T05:36:43Z",
           "direction": "in",
           "status": "received",
           "text": "Can I return sale items?"
         },
         {
           "author": "agent",
-          "created_at": "2026-11-21T03:48:53Z",
+          "created_at": "2026-11-30T05:36:43Z",
           "direction": "out",
           "status": "sent",
           "text": "Hi Maria! Sale items can be returned within 14 days for store credit."
@@ -2710,25 +2793,25 @@ Example response `200`:
   ],
   "contacts": [
     {
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "name": "Maria López",
       "opted_out": 0,
       "tags": "[\"Returning\"]",
       "wa_id": "573001119014"
     }
   ],
-  "exported_at": "2026-11-21T03:48:53Z",
+  "exported_at": "2026-11-30T05:36:44Z",
   "knowledge_files": [
     {
       "chunk_count": 1,
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "filename": "Returns FAQ",
       "kind": "qa",
       "status": "ready"
     },
     {
       "chunk_count": 1,
-      "created_at": "2026-11-21T03:48:53Z",
+      "created_at": "2026-11-30T05:36:43Z",
       "filename": "shipping.txt",
       "kind": "txt",
       "status": "ready"
@@ -2742,6 +2825,431 @@ Example response `200`:
   }
 }
 ```
+
+---
+
+## Admin
+
+### `GET /api/admin/overview`
+
+Counts across every workspace, what's set up, and the 50 newest workspaces.
+
+**Role:** platform admin
+
+**Returns:** `stats` {workspaces, users, unverified, numbers, messages_7d, needs_you, retrying}, `checks` {llm, evolution, email, verification (enforced now), verification_wanted (switched on), registration_open, verify_hours}, `workspaces[]` {id, name, owner, users, numbers, created_at}
+
+Example request:
+
+```http
+GET /api/admin/overview
+```
+
+Example response `200`:
+
+```json
+{
+  "checks": {
+    "email": false,
+    "evolution": false,
+    "llm": true,
+    "registration_open": true,
+    "verification": false,
+    "verification_wanted": true,
+    "verify_hours": 48
+  },
+  "stats": {
+    "messages_7d": 8,
+    "needs_you": 0,
+    "numbers": 2,
+    "retrying": 0,
+    "unverified": 0,
+    "users": 1,
+    "workspaces": 1
+  },
+  "workspaces": [
+    {
+      "created_at": "2026-11-30T05:36:42Z",
+      "id": 1,
+      "name": "Andes Coffee Co.",
+      "numbers": 2,
+      "owner": "owner@example.com",
+      "users": 1
+    }
+  ]
+}
+```
+
+---
+
+### `GET /api/admin/settings`
+
+Every platform settings section. Secrets are never returned: you get `<field>_set: true|false` instead.
+
+**Role:** platform admin
+
+**Returns:** `llm` {provider, model, base_url, api_key_set}, `evolution` {server_url, api_key_set}, `email` {host, port, security, username, password_set, from_email, from_name}, `signup` {allow_registration, require_verification}, `agents` {starters[{name, description, color, instructions}], default_agent, default_mode}. Sections never saved show the environment's values (PLATFORM_LLM_*, EVOLUTION_*, SMTP_*, ALLOW_REGISTRATION).
+
+Example request:
+
+```http
+GET /api/admin/settings
+```
+
+Example response `200`:
+
+```json
+{
+  "agents": {
+    "default_agent": "Customer Service",
+    "default_mode": "draft",
+    "starters": [
+      {
+        "color": "#1F6FEB",
+        "description": "Orders, returns, FAQs",
+        "instructions": "You are the customer service agent for {business}. Be warm and brief: two or three sentences. Help customers with orders, returns and que…",
+        "name": "Customer Service"
+      },
+      {
+        "color": "#E8590C",
+        "description": "Tasks, deadlines, follow-ups",
+        "instructions": "You coordinate projects for {business}. Confirm dates, owners and next steps clearly. Never promise a date that is not in the sources.",
+        "name": "Project Manager"
+      },
+      "… 2 more"
+    ]
+  },
+  "email": {
+    "from_email": "",
+    "from_name": "Agentry",
+    "host": "",
+    "password_set": false,
+    "port": 587,
+    "security": "starttls",
+    "username": ""
+  },
+  "evolution": {
+    "api_key_set": false,
+    "server_url": ""
+  },
+  "llm": {
+    "api_key_set": false,
+    "base_url": "",
+    "model": "mock-1",
+    "provider": "mock"
+  },
+  "signup": {
+    "allow_registration": true,
+    "require_verification": true
+  }
+}
+```
+
+---
+
+### `PUT /api/admin/settings/{section}`
+
+Save one section. Send only the fields to change. A secret is replaced only when a non-empty value is sent; `<field>_clear: true` removes it.
+
+**Role:** platform admin · **CSRF header:** required
+
+**Path parameters**
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `section` | string | yes | `llm` | `evolution` | `email` | `signup` | `agents` |
+
+**Request body** (application/json)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `provider` | string | no | llm: `openai` | `anthropic` | `gemini` | `deepseek` | `qwen` | `openai_compatible` | empty for none |
+| `model` | string | no | llm: model id (required with a provider) |
+| `api_key` | string | no | llm / evolution: secret, write-only |
+| `api_key_clear` | boolean | no | llm / evolution: remove the saved key |
+| `base_url` | string | no | llm: required for openai_compatible |
+| `server_url` | string | no | evolution: https://… |
+| `host` | string | no | email: SMTP host |
+| `port` | integer | no | email: usually 587 (STARTTLS) or 465 (SSL) |
+| `security` | string | no | email: `starttls` | `ssl` | `none` |
+| `username` | string | no | email: SMTP login |
+| `password` | string | no | email: secret, write-only |
+| `password_clear` | boolean | no | email: remove the saved password |
+| `from_email` | string | no | email: sender address |
+| `from_name` | string | no | email: sender name |
+| `allow_registration` | boolean | no | signup: anyone can create an account |
+| `require_verification` | boolean | no | signup: confirm email before first sign-in (enforced once email is set up) |
+| `starters` | array<object> | no | agents: [{name, description, color, instructions}], at least one, unique names |
+| `default_agent` | string | no | agents: name of the starter that answers new chats |
+| `default_mode` | string | no | agents: `auto` | `draft` | `off` for new workspaces |
+
+**Returns:** The saved section, same shape as in `GET /api/admin/settings`.
+
+Example request:
+
+```http
+PUT /api/admin/settings/llm
+Content-Type: application/json
+
+{
+  "provider": "openai",
+  "model": "gpt-4o-mini",
+  "api_key": "sk-proj-EXAMPLE1234"
+}
+```
+
+Example response `200`:
+
+```json
+{
+  "api_key_set": true,
+  "base_url": "",
+  "model": "gpt-4o-mini",
+  "provider": "openai"
+}
+```
+
+**Errors:** `400` invalid value (unknown provider, model missing, bad URL/address, no starters, duplicate names) · `404` unknown section
+
+---
+
+### `POST /api/admin/test/email`
+
+Send a test email using the saved email settings with any unsaved edits on top.
+
+**Role:** platform admin · **CSRF header:** required
+
+**Request body** (application/json)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `to` | string | no | Recipient (defaults to you) |
+| `settings` | object | no | Unsaved email fields to try |
+
+**Returns:** `{ok, to}`
+
+Example request:
+
+```http
+POST /api/admin/test/email
+Content-Type: application/json
+
+{
+  "to": "owner@example.com",
+  "settings": {
+    "host": "127.0.0.1",
+    "port": 9,
+    "from_email": "no-reply@example.com"
+  }
+}
+```
+
+Example response `502`:
+
+```json
+{
+  "error": "Couldn't connect to the SMTP server. Check the host, port and security setting."
+}
+```
+
+**Errors:** `502` the SMTP server couldn't be reached or refused (message says why)
+
+---
+
+### `POST /api/admin/test/llm`
+
+Check a platform model key (saved, or unsaved edits) and list the models it can use.
+
+**Role:** platform admin · **CSRF header:** required
+
+**Request body** (application/json)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `settings` | object | no | Unsaved llm fields to try |
+
+**Returns:** `{ok, models[]}`
+
+Example request:
+
+```http
+POST /api/admin/test/llm
+Content-Type: application/json
+
+{
+  "settings": {}
+}
+```
+
+Example response `200`:
+
+```json
+{
+  "models": [
+    "mock-1"
+  ],
+  "ok": true
+}
+```
+
+**Errors:** `400` no provider chosen · `502` the provider refused
+
+---
+
+### `POST /api/admin/test/evolution`
+
+Check the shared Evolution API server (saved, or unsaved edits).
+
+**Role:** platform admin · **CSRF header:** required
+
+**Request body** (application/json)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `settings` | object | no | Unsaved evolution fields to try |
+
+**Returns:** `{ok, instances}`
+
+Example request:
+
+```http
+POST /api/admin/test/evolution
+Content-Type: application/json
+
+{
+  "settings": {
+    "server_url": "http://127.0.0.1:9",
+    "api_key": "k"
+  }
+}
+```
+
+Example response `502`:
+
+```json
+{
+  "error": "Couldn't reach the server (ConnectionError). Check the URL."
+}
+```
+
+**Errors:** `400` URL or key missing · `502` unreachable, wrong key, or not an Evolution server
+
+---
+
+### `GET /api/admin/users`
+
+People across every workspace (newest 200).
+
+**Role:** platform admin
+
+**Query parameters**
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `q` | string | no | Filter by name, email or workspace |
+
+**Returns:** `users[]` {id, email, name, role, workspace, is_platform_admin, verified, created_at, last_active_at}
+
+Example request:
+
+```http
+GET /api/admin/users?q=example.com
+```
+
+Example response `200`:
+
+```json
+{
+  "users": [
+    {
+      "created_at": "2026-11-30T05:36:42Z",
+      "email": "owner@example.com",
+      "id": 1,
+      "is_platform_admin": true,
+      "last_active_at": "2026-11-30T05:36:43Z",
+      "name": "Ana Owner",
+      "role": "owner",
+      "verified": true,
+      "workspace": "Andes Coffee Co."
+    }
+  ]
+}
+```
+
+---
+
+### `PATCH /api/admin/users/{uid}`
+
+Grant or remove platform admin, or mark an email as confirmed.
+
+**Role:** platform admin · **CSRF header:** required
+
+**Path parameters**
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `uid` | integer | yes | User id |
+
+**Request body** (application/json)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `is_platform_admin` | boolean | no | Give or take away the Admin pages |
+| `verified` | boolean | no | true: confirm their email now |
+
+**Returns:** `{ok: true}`
+
+Example request:
+
+```http
+PATCH /api/admin/users/1
+Content-Type: application/json
+
+{
+  "verified": true
+}
+```
+
+Example response `200`:
+
+```json
+{
+  "ok": true
+}
+```
+
+**Errors:** `400` removing your own admin access · `404` no such user
+
+---
+
+### `POST /api/admin/users/{uid}/resend`
+
+Email a user a new confirmation link.
+
+**Role:** platform admin · **CSRF header:** required
+
+**Path parameters**
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `uid` | integer | yes | User id |
+
+**Returns:** `{ok: true}`
+
+Example request:
+
+```http
+POST /api/admin/users/1/resend
+```
+
+Example response `400`:
+
+```json
+{
+  "error": "This user is already verified"
+}
+```
+
+**Errors:** `400` already confirmed · `404` no such user · `502` email couldn't be sent
 
 ---
 
@@ -2768,7 +3276,7 @@ Inbound events from Evolution API, a generic gateway or the sandbox. The URL (wi
 Example request:
 
 ```http
-POST /webhooks/sandbox/1/xoE_JEQ4r3WHKNoSFvMFGrl_EkHUrFT-
+POST /webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE
 Content-Type: application/json
 
 {

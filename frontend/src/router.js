@@ -5,6 +5,8 @@ import { loadSession, session } from "./session.js";
 const routes = [
   { path: "/login", name: "login", component: () => import("./views/AuthView.vue"), props: { mode: "login" }, meta: { public: true } },
   { path: "/register", name: "register", component: () => import("./views/AuthView.vue"), props: { mode: "register" }, meta: { public: true } },
+  // Opened from the confirmation email: works signed in or out.
+  { path: "/verify", name: "verify", component: () => import("./views/VerifyView.vue"), meta: { public: true, title: "Confirm your email" } },
   {
     path: "/",
     component: () => import("./components/AppShell.vue"),
@@ -27,6 +29,21 @@ const routes = [
           { path: "security", name: "settings-security", component: () => import("./views/settings/SecuritySettings.vue"), meta: { title: "Security", lead: "Your password, data retention, export and the audit log." } },
         ],
       },
+      {
+        // Platform admin: settings for every workspace. Hidden from everyone else.
+        path: "admin",
+        component: () => import("./components/AdminLayout.vue"),
+        meta: { platformAdmin: true },
+        children: [
+          { path: "", name: "admin-overview", component: () => import("./views/admin/AdminOverview.vue"), meta: { title: "Overview", lead: "Every workspace on this server, and what still needs setting up." } },
+          { path: "model", name: "admin-model", component: () => import("./views/admin/AdminModel.vue"), meta: { title: "Default model", lead: "The AI model every workspace uses until it adds its own API key." } },
+          { path: "agents", name: "admin-agents", component: () => import("./views/admin/AdminAgents.vue"), meta: { title: "Starter agents", lead: "The agents each new workspace starts with, and which one answers new chats." } },
+          { path: "whatsapp", name: "admin-whatsapp", component: () => import("./views/admin/AdminWhatsApp.vue"), meta: { title: "WhatsApp server", lead: "A shared Evolution API server, so people link a number by scanning a QR code." } },
+          { path: "email", name: "admin-email", component: () => import("./views/admin/AdminEmail.vue"), meta: { title: "Email", lead: "The SMTP server Agentry sends confirmation emails from." } },
+          { path: "signup", name: "admin-signup", component: () => import("./views/admin/AdminSignup.vue"), meta: { title: "Sign-up", lead: "Who can create an account, and whether they confirm their email first." } },
+          { path: "users", name: "admin-users", component: () => import("./views/admin/AdminUsers.vue"), meta: { title: "Users", lead: "Everyone with an account, across all workspaces." } },
+        ],
+      },
     ],
   },
   { path: "/:pathMatch(.*)*", redirect: "/" },
@@ -38,6 +55,7 @@ router.beforeEach(async (to) => {
   if (!session.loaded) await loadSession();
   if (to.meta.public) return session.user && to.name === "login" ? { name: "playground" } : true;
   if (!session.user) return { name: "login", query: { next: to.fullPath } };
+  if (to.matched.some((r) => r.meta.platformAdmin) && !session.user.is_platform_admin) return { name: "playground" };
   return true;
 });
 

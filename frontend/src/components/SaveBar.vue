@@ -1,5 +1,5 @@
 <template>
-  <div class="savebar" :class="{ show: dirty && can('admin') }">
+  <div class="savebar" :class="{ show: dirty && (platform || can('admin')) }">
     <div>
       <span class="savebar-msg"><span class="dot"></span>You have unsaved changes</span>
       <div class="savebar-btns">
@@ -13,7 +13,8 @@
 <script setup>
 import { can } from "../session.js";
 
-defineProps({ dirty: Boolean, saving: Boolean });
+// platform: on the /admin pages (platform admins can save there whatever their workspace role).
+defineProps({ dirty: Boolean, saving: Boolean, platform: Boolean });
 defineEmits(["save", "discard"]);
 </script>
 

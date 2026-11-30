@@ -12,7 +12,7 @@ from . import body, bp, err, ws
 @role_required("viewer")
 def chats():
     f = request.args.get("filter", "all")
-    sql = ("SELECT c.id, c.mode, c.agent_id, c.handoff_active, c.unread_count, c.last_message_at, "
+    sql = ("SELECT c.id, c.mode, c.agent_id, c.handoff_active, c.handoff_reason, c.unread_count, c.last_message_at, "
            "c.last_message_preview, c.connection_id, ct.name AS contact_name, ct.wa_id, a.name AS agent_name, "
            "a.color AS agent_color, w.name AS connection_name, "
            "(SELECT COUNT(*) FROM messages m WHERE m.chat_id = c.id AND m.status = 'draft') AS drafts "

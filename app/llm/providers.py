@@ -172,6 +172,12 @@ class Mock:
         system = "\n".join(m["content"] for m in messages if m["role"] == "system")
         if "[[FAIL]]" in user:
             raise LLMError("mock failure requested")
+        if "[[FLAKY]]" in user:
+            raise LLMError("network error: simulated timeout")
+        if "[[UNSURE]]" in user:
+            return LLMResult("[HANDOFF]", "mock", model, 10, 2)
+        if "[[PROMISE]]" in user:
+            return LLMResult("Good question! Let me check with a teammate and get back to you.", "mock", model, 10, 12)
         excerpt = ""
         m = re.search(r"<source[^>]*>\s*(.+?)\s*</source>", system, re.S)
         if m:

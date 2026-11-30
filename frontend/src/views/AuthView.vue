@@ -6,7 +6,22 @@
       <h1 class="big">AI agents that answer your WhatsApp chats.</h1>
       <p class="muted">Teach them with your own files, choose the model, and decide when they reply on their own and when they wait for you.</p>
     </section>
-    <form class="card" novalidate @submit.prevent="submit">
+    <!-- After sign-up (or signing in unconfirmed) when email confirmation is on -->
+    <section v-if="pending" class="card" aria-live="polite">
+      <div class="brand" style="padding:0"><BrandMark /><b>agentry</b></div>
+      <span class="tile big-tile"><AppIcon name="mail" size="26" /></span>
+      <div>
+        <h2 class="form-title">Check your inbox</h2>
+        <p class="muted" style="margin-top:6px">We sent a confirmation link to <b class="addr">{{ pending.email }}</b>. Open it to finish creating your account.</p>
+      </div>
+      <p v-if="pending.sendFailed" class="note"><AppIcon name="alert" size="18" />
+        <span>The email couldn’t be sent just now. Try again in a minute, or ask the platform admin to check the email settings.</span></p>
+      <p class="muted small">No email? Check your spam folder, or send it again.</p>
+      <button class="btn pri" type="button" :disabled="busy || cooldown > 0" @click="resend">
+        {{ cooldown > 0 ? `Send again in ${cooldown}s` : "Send the link again" }}</button>
+      <button class="btn out" type="button" @click="pending = null">Back to sign in</button>
+    </section>
+    <form v-else class="card" novalidate @submit.prevent="submit">
       <div class="brand" style="padding:0"><BrandMark /><b>agentry</b></div>
       <div>
         <h2 class="form-title">{{ heading }}</h2>
@@ -36,10 +51,11 @@
 <script setup>
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import AppIcon from "../components/AppIcon.vue";
 import BrandMark from "../components/BrandMark.vue";
 import { post } from "../api.js";
 import { loadSession } from "../session.js";
-import { fail } from "../utils.js";
+import { fail, toast } from "../utils.js";
 
 const props = defineProps({ mode: { type: String, default: "login" } });
 const route = useRoute();
@@ -49,15 +65,46 @@ const invite = computed(() => route.query.invite || "");
 const heading = computed(() => (isLogin.value ? "Welcome back" : invite.value ? "Join your team" : "Create your workspace"));
 const form = reactive({ name: "", workspace: "", email: "", password: "" });
 const busy = ref(false);
+const pending = ref(null);      // {email, sendFailed}: waiting for the user to confirm their email
+const cooldown = ref(0);
+let cooldownTimer = null;
+
+function startCooldown(seconds = 60) {
+  cooldown.value = seconds;
+  clearInterval(cooldownTimer);
+  cooldownTimer = setInterval(() => { cooldown.value -= 1; if (cooldown.value <= 0) clearInterval(cooldownTimer); }, 1000);
+}
 
 async function submit() {
   busy.value = true;
   try {
     if (isLogin.value) await post("/auth/login", { email: form.email, password: form.password });
-    else await post("/auth/register", { ...form, invite_token: invite.value || undefined });
+    else {
+      const r = await post("/auth/register", { ...form, invite_token: invite.value || undefined });
+      if (r.verify_required) {
+        pending.value = { email: r.email, sendFailed: !r.email_sent };
+        startCooldown();
+        busy.value = false;
+        return;
+      }
+    }
     await loadSession();
     router.push(route.query.next || "/");
-  } catch (e) { fail(e); }
+  } catch (e) {
+    if (e.data?.code === "email_unverified") { pending.value = { email: e.data.email, sendFailed: false }; cooldown.value = 0; }
+    else fail(e);
+  }
+  busy.value = false;
+}
+
+async function resend() {
+  busy.value = true;
+  try {
+    await post("/auth/resend", { email: pending.value.email });
+    pending.value.sendFailed = false;
+    toast("Sent. Check your inbox.");
+    startCooldown();
+  } catch (e) { fail(e); if (e.status === 429) startCooldown(); }
   busy.value = false;
 }
 </script>
@@ -78,4 +125,6 @@ async function submit() {
 .intro p { font-size: 17px; max-width: 44ch; line-height: 1.55; }
 .card { position: relative; }
 .form-title { font-size: 26px; }
+.big-tile { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--mint); color: var(--mint-ink); }
+.addr { word-break: break-all; color: var(--tx); }
 </style>

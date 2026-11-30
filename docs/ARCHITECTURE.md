@@ -45,13 +45,15 @@ Data is in **SQLite**. Secrets are encrypted with **Fernet**. Two plug-in seams 
 4. `respond()` (worker thread) runs the checks in the diagram. If a newer customer message arrived meanwhile, it exits, because that message's own job answers the whole thread.
 5. **Generate**: `agents.build_messages()` retrieves the top-k chunks from **files assigned to that agent**, builds the system prompt (agent instructions, safety/handoff rules, sources in `<source>` tags) and adds the last 12 turns. `router.generate()` calls the first working model.
 6. In **draft** mode the reply is saved as `status='draft'`, and a person approves it in the Inbox. In **auto** mode it waits a random human-like delay, sends through the adapter, and stores `sent` or `failed`.
+7. **Handoff never messages the customer.** If the customer asks for a person, the agent replies `[HANDOFF]` (it can't answer from its sources, or the topic is off-limits), or a reply only promises a teammate, `_handoff()` sets `handoff_active` and `handoff_reason`; the chat shows under **Needs you**, and nothing is sent.
+8. **Retry engine.** `router.generate()` retries temporary errors (timeouts, 429, 5xx) after `LLM_QUICK_RETRY_DELAYS`. If no model answered, `_model_failed()` stores a `reply_jobs` row due after the next delay in `LLM_RETRY_SCHEDULE`. A loop thread (`worker._start_retry_loop`, every `RETRY_POLL_SECONDS`) calls `run_due_retries()`, which claims each due job with a conditional UPDATE (safe with several processes) and enqueues `respond(chat, message, job)`. A newer customer message cancels older pending jobs. After the last scheduled try the chat is handed off (step 7).
 
 ### 3.2 Model selection (`llm/router.py`)
 ```
 candidates = [agent.model_override?] + [workspace BYOK model if source=byok] + [platform default if source=platform or fallback on]
 first candidate that doesn't raise LLMError wins → usage recorded (platform_tokens | byok_tokens)
 ```
-The platform default's provider, model and key come from env vars and are **never serialized**:
+The platform default's provider, model and key come from Admin › Default model (`services/platform.py`, falling back to the `PLATFORM_LLM_*` env vars) and are **never serialized**:
 results from it are relabelled `provider="platform", model="default"`.
 
 ### 3.3 Knowledge indexing
