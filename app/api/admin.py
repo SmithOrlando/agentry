@@ -76,6 +76,8 @@ def _validate(section: str, d: dict) -> str | None:
     if section == "evolution" and d.get("server_url") and not str(d["server_url"]).startswith(("http://", "https://")):
         return "The Evolution server URL must start with https:// (or http://)"
     if section == "email":
+        if d.get("host") and (" " in platform.clean_host(d["host"]) or "." not in platform.clean_host(d["host"])):
+            return "The SMTP server should look like smtp.hostinger.com"
         if d.get("security") and d["security"] not in ("starttls", "ssl", "none"):
             return "Security must be starttls, ssl or none"
         if d.get("from_email") and "@" not in d["from_email"]:
@@ -104,6 +106,8 @@ def _merged(section: str, d: dict) -> dict:
                 cfg[k] = d[k].strip()
         elif k in d:
             cfg[k] = d[k]
+    if section == "email":
+        cfg["host"] = platform.clean_host(cfg["host"])
     return cfg
 
 

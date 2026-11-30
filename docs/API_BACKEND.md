@@ -286,7 +286,7 @@ Example response `200`:
 
 ```json
 {
-  "csrf": "NvlY3RL5HYFwacdlMtU2kodQcVCjIySD-NmWJKKAGRg",
+  "csrf": "uMuw1HnW9bptlA4PTcPMezDRvqd49_IFZwJoOZZbw1U",
   "setup": {
     "model_ready": false,
     "platform_evolution": false,
@@ -336,7 +336,7 @@ Example response `200`:
       "agent_id": 1,
       "id": 1,
       "title": "What is the return policy for sale items?",
-      "updated_at": "2026-11-30T05:36:43Z"
+      "updated_at": "2026-11-30T06:52:20Z"
     }
   ]
 }
@@ -405,7 +405,7 @@ Example response `200`:
 {
   "messages": [
     {
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "id": 1,
       "meta": {},
       "role": "user",
@@ -413,7 +413,7 @@ Example response `200`:
       "text": "What is the return policy for sale items?"
     },
     {
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "id": 2,
       "meta": {
         "agent": "Customer Service",
@@ -431,10 +431,10 @@ Example response `200`:
   ],
   "session": {
     "agent_id": 1,
-    "created_at": "2026-11-30T05:36:43Z",
+    "created_at": "2026-11-30T06:52:20Z",
     "id": 1,
     "title": "What is the return policy for sale items?",
-    "updated_at": "2026-11-30T05:36:43Z",
+    "updated_at": "2026-11-30T06:52:20Z",
     "user_id": 1,
     "workspace_id": 1
   }
@@ -562,14 +562,14 @@ Example response `200`:
       "active_model": "Platform default",
       "chat_count": 0,
       "color": "#1F6FEB",
-      "created_at": "2026-11-30T05:36:42Z",
+      "created_at": "2026-11-30T06:52:19Z",
       "description": "Orders, returns, FAQs",
       "file_count": 0,
       "id": 1,
       "instructions": "You are the customer service agent for {business}. Be warm and brief: two or three sentences. Help customers with orders, returns and que…",
       "model_override": null,
       "name": "Customer Service",
-      "updated_at": "2026-11-30T05:36:42Z",
+      "updated_at": "2026-11-30T06:52:19Z",
       "workspace_id": 1
     },
     {
@@ -577,14 +577,14 @@ Example response `200`:
       "active_model": "Platform default",
       "chat_count": 0,
       "color": "#E8590C",
-      "created_at": "2026-11-30T05:36:42Z",
+      "created_at": "2026-11-30T06:52:19Z",
       "description": "Tasks, deadlines, follow-ups",
       "file_count": 0,
       "id": 2,
       "instructions": "You coordinate projects for {business}. Confirm dates, owners and next steps clearly. Never promise a date that is not in the sources.",
       "model_override": null,
       "name": "Project Manager",
-      "updated_at": "2026-11-30T05:36:42Z",
+      "updated_at": "2026-11-30T06:52:19Z",
       "workspace_id": 1
     },
     "… 2 more"
@@ -755,7 +755,7 @@ Example response `200`:
         }
       ],
       "chunk_count": 0,
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:19Z",
       "error": "That address is not allowed",
       "filename": "http://127.0.0.1/internal",
       "id": 3,
@@ -763,7 +763,7 @@ Example response `200`:
       "size_bytes": 0,
       "source_url": "http://127.0.0.1/internal",
       "status": "failed",
-      "updated_at": "2026-11-30T05:36:43Z"
+      "updated_at": "2026-11-30T06:52:19Z"
     },
     {
       "agents": [
@@ -773,7 +773,7 @@ Example response `200`:
         }
       ],
       "chunk_count": 1,
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:19Z",
       "error": null,
       "filename": "shipping.txt",
       "id": 2,
@@ -781,7 +781,7 @@ Example response `200`:
       "size_bytes": 43,
       "source_url": null,
       "status": "ready",
-      "updated_at": "2026-11-30T05:36:43Z"
+      "updated_at": "2026-11-30T06:52:19Z"
     },
     "… 1 more"
   ],
@@ -1048,19 +1048,19 @@ Example response `200`:
   "connections": [
     {
       "account_name": "",
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "default_agent_id": 1,
       "default_mode": "draft",
       "id": 1,
-      "last_event_at": "2026-11-30T05:36:43Z",
-      "last_message_at": "2026-11-30T05:36:43Z",
+      "last_event_at": "2026-11-30T06:52:20Z",
+      "last_message_at": "2026-11-30T06:52:20Z",
       "name": "Support line",
       "phone_number": "+57 300 000 4821",
       "profile_picture": "",
       "provider": "sandbox",
       "status": "connected",
       "status_detail": "",
-      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE"
+      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vyLrxJMvmtVX3y3cfG0nNmT7xflexb54"
     }
   ]
 }
@@ -1081,7 +1081,7 @@ Add a number. For Evolution API this also creates the instance, registers our we
 | `name` | string | no | Label, e.g. "Support line" |
 | `provider` | string | yes | `evolution` · `meta_cloud` · `generic` (· `sandbox` with test tools) |
 | `phone_number` | string | no | Display only |
-| `config` | object | yes | Credentials (stored encrypted). evolution: `{server_url, api_key}` · meta_cloud: `{phone_number_id, access_token, app_secret, verify_token}` · generic: `{send_url, token?}` · sandbox: `{}` |
+| `config` | object | yes | Credentials (stored encrypted). evolution: `{}` (always linked through the platform admin's server; any server sent is ignored) · meta_cloud: `{phone_number_id, access_token, app_secret, verify_token}` · generic: `{send_url, token?}` · sandbox: `{}` |
 
 **Returns:** `connection` (201). Evolution adds `qr` (data URL) and `pairing_code` when the server answered; if it didn't, `status` is `error` with the reason in `status_detail`.
 
@@ -1105,7 +1105,7 @@ Example response `201`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-30T05:36:43Z",
+    "created_at": "2026-11-30T06:52:20Z",
     "default_agent_id": null,
     "default_mode": null,
     "id": 1,
@@ -1116,12 +1116,12 @@ Example response `201`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vyLrxJMvmtVX3y3cfG0nNmT7xflexb54"
   }
 }
 ```
 
-**Errors:** `400` unknown provider or missing config keys
+**Errors:** `400` unknown provider, missing config keys, or (evolution) the platform admin hasn't set up the WhatsApp server
 
 ---
 
@@ -1166,7 +1166,7 @@ Example response `200`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-30T05:36:43Z",
+    "created_at": "2026-11-30T06:52:20Z",
     "default_agent_id": 1,
     "default_mode": "draft",
     "id": 1,
@@ -1177,7 +1177,7 @@ Example response `200`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vyLrxJMvmtVX3y3cfG0nNmT7xflexb54"
   }
 }
 ```
@@ -1271,7 +1271,7 @@ Example response `200`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-30T05:36:43Z",
+    "created_at": "2026-11-30T06:52:20Z",
     "default_agent_id": 1,
     "default_mode": "draft",
     "id": 1,
@@ -1282,7 +1282,7 @@ Example response `200`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/vyLrxJMvmtVX3y3cfG0nNmT7xflexb54"
   }
 }
 ```
@@ -1378,7 +1378,7 @@ Example response `200`:
       "handoff_active": 0,
       "handoff_reason": null,
       "id": 2,
-      "last_message_at": "2026-11-30T05:36:43Z",
+      "last_message_at": "2026-11-30T06:52:20Z",
       "last_message_preview": "Hola",
       "mode": "draft",
       "unread_count": 1,
@@ -1395,7 +1395,7 @@ Example response `200`:
       "handoff_active": 0,
       "handoff_reason": null,
       "id": 1,
-      "last_message_at": "2026-11-30T05:36:43Z",
+      "last_message_at": "2026-11-30T06:52:20Z",
       "last_message_preview": "And shipping to Bogota?",
       "mode": "draft",
       "unread_count": 2,
@@ -1449,13 +1449,13 @@ Example response `200`:
     "connection_name": "Support line",
     "contact_id": 1,
     "contact_name": "Maria López",
-    "contact_since": "2026-11-30T05:36:43Z",
-    "created_at": "2026-11-30T05:36:43Z",
+    "contact_since": "2026-11-30T06:52:20Z",
+    "created_at": "2026-11-30T06:52:20Z",
     "handoff_active": 0,
     "handoff_reason": null,
     "id": 1,
     "last_away_sent_at": null,
-    "last_message_at": "2026-11-30T05:36:43Z",
+    "last_message_at": "2026-11-30T06:52:20Z",
     "last_message_preview": "And shipping to Bogota?",
     "mode": "draft",
     "opted_out": 0,
@@ -1473,7 +1473,7 @@ Example response `200`:
     {
       "agent_name": null,
       "author": "customer",
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "direction": "in",
       "error": null,
       "id": 1,
@@ -1485,7 +1485,7 @@ Example response `200`:
     {
       "agent_name": "Customer Service",
       "author": "agent",
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "direction": "out",
       "error": null,
       "id": 2,
@@ -1504,7 +1504,7 @@ Example response `200`:
   "stats": {
     "agent_replies": 0,
     "drafts_approved": 0,
-    "first_message": "2026-11-30T05:36:43Z"
+    "first_message": "2026-11-30T06:52:20Z"
   }
 }
 ```
@@ -1776,7 +1776,7 @@ Example response `200`:
     "agent_id": 1,
     "author": "agent",
     "chat_id": 1,
-    "created_at": "2026-11-30T05:36:43Z",
+    "created_at": "2026-11-30T06:52:20Z",
     "direction": "out",
     "error": null,
     "id": 2,
@@ -2482,13 +2482,13 @@ Example response `200`:
 {
   "invites": [
     {
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "email": "lee@example.com",
       "id": 2,
       "role": "supervisor"
     },
     {
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "email": "sam@example.com",
       "id": 1,
       "role": "supervisor"
@@ -2499,7 +2499,7 @@ Example response `200`:
     {
       "email": "owner@example.com",
       "id": 1,
-      "last_active_at": "2026-11-30T05:36:43Z",
+      "last_active_at": "2026-11-30T06:52:19Z",
       "name": "Ana Owner",
       "role": "owner"
     }
@@ -2543,11 +2543,11 @@ Example response `201`:
   "invites": [
     {
       "email": "sam@example.com",
-      "link": "https://agents.example.com/register?invite=rd47-b_kY4xidYlOp_cUDyshgCTNuVpJ"
+      "link": "https://agents.example.com/register?invite=iz4P2jtGTLrHQcNIBWOpl_CLsL1rxd-c"
     },
     {
       "email": "lee@example.com",
-      "link": "https://agents.example.com/register?invite=owyumXUvhinQCXlx_wfJmOBiCa82PY1U"
+      "link": "https://agents.example.com/register?invite=N2WIJsESSYUHIRMNUjDiG85yDWdwqxJz"
     }
   ]
 }
@@ -2714,17 +2714,17 @@ Example response `200`:
   "entries": [
     {
       "action": "changed password",
-      "created_at": "2026-11-30T05:36:44Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "target": "",
       "user_name": "Ana Owner"
     },
     {
       "action": "changed user",
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "target": "owner@example.com: nothing",
       "user_name": "Ana Owner"
     },
-    "… 22 more"
+    "… 23 more"
   ]
 }
 ```
@@ -2767,19 +2767,19 @@ Example response `200`:
   "chats": [
     {
       "agent_id": 1,
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "id": 1,
       "messages": [
         {
           "author": "customer",
-          "created_at": "2026-11-30T05:36:43Z",
+          "created_at": "2026-11-30T06:52:20Z",
           "direction": "in",
           "status": "received",
           "text": "Can I return sale items?"
         },
         {
           "author": "agent",
-          "created_at": "2026-11-30T05:36:43Z",
+          "created_at": "2026-11-30T06:52:20Z",
           "direction": "out",
           "status": "sent",
           "text": "Hi Maria! Sale items can be returned within 14 days for store credit."
@@ -2793,25 +2793,25 @@ Example response `200`:
   ],
   "contacts": [
     {
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:20Z",
       "name": "Maria López",
       "opted_out": 0,
       "tags": "[\"Returning\"]",
       "wa_id": "573001119014"
     }
   ],
-  "exported_at": "2026-11-30T05:36:44Z",
+  "exported_at": "2026-11-30T06:52:20Z",
   "knowledge_files": [
     {
       "chunk_count": 1,
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:19Z",
       "filename": "Returns FAQ",
       "kind": "qa",
       "status": "ready"
     },
     {
       "chunk_count": 1,
-      "created_at": "2026-11-30T05:36:43Z",
+      "created_at": "2026-11-30T06:52:19Z",
       "filename": "shipping.txt",
       "kind": "txt",
       "status": "ready"
@@ -2850,7 +2850,7 @@ Example response `200`:
 {
   "checks": {
     "email": false,
-    "evolution": false,
+    "evolution": true,
     "llm": true,
     "registration_open": true,
     "verification": false,
@@ -2868,7 +2868,7 @@ Example response `200`:
   },
   "workspaces": [
     {
-      "created_at": "2026-11-30T05:36:42Z",
+      "created_at": "2026-11-30T06:52:19Z",
       "id": 1,
       "name": "Andes Coffee Co.",
       "numbers": 2,
@@ -2928,8 +2928,8 @@ Example response `200`:
     "username": ""
   },
   "evolution": {
-    "api_key_set": false,
-    "server_url": ""
+    "api_key_set": true,
+    "server_url": "http://127.0.0.1:9"
   },
   "llm": {
     "api_key_set": false,
@@ -3161,11 +3161,11 @@ Example response `200`:
 {
   "users": [
     {
-      "created_at": "2026-11-30T05:36:42Z",
+      "created_at": "2026-11-30T06:52:19Z",
       "email": "owner@example.com",
       "id": 1,
       "is_platform_admin": true,
-      "last_active_at": "2026-11-30T05:36:43Z",
+      "last_active_at": "2026-11-30T06:52:19Z",
       "name": "Ana Owner",
       "role": "owner",
       "verified": true,
@@ -3276,7 +3276,7 @@ Inbound events from Evolution API, a generic gateway or the sandbox. The URL (wi
 Example request:
 
 ```http
-POST /webhooks/sandbox/1/vFBUmFPGlSrhXAvJ36Fhik9uhEcPGZEE
+POST /webhooks/sandbox/1/vyLrxJMvmtVX3y3cfG0nNmT7xflexb54
 Content-Type: application/json
 
 {

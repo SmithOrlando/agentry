@@ -11,7 +11,7 @@ from ..security import decrypt_json, encrypt_json
 from ..whatsapp.adapters import ADAPTERS, Adapter, WhatsAppError
 
 REQUIRED = {
-    "evolution": ["server_url", "api_key"],
+    "evolution": [],          # always the platform admin's server
     "meta_cloud": ["phone_number_id", "access_token", "app_secret", "verify_token"],
     "generic": ["send_url"],
     "sandbox": [],
@@ -65,13 +65,14 @@ def adapter_for(conn: dict) -> Adapter:
 def create(workspace_id: int, name: str, provider: str, config: dict, phone_number: str = "") -> dict:
     if provider not in ADAPTERS or (provider == "sandbox" and not current_app.config.get("ENABLE_TEST_TOOLS")):
         raise ValueError("unknown provider")
-    if provider == "evolution" and not (str(config.get("server_url", "")).strip() and str(config.get("api_key", "")).strip()):
+    if provider == "evolution":
+        # QR-linked numbers always go through the platform admin's Evolution server (Admin › WhatsApp
+        # server). Workspaces can't bring their own: any server_url / api_key they send is ignored.
         from . import platform
-        if platform.evolution_ready():  # no server given: use the admin's shared one
-            config = {"use_platform": True, **({"instance": config["instance"]} if config.get("instance") else {})}
-            missing = []
-        else:
-            missing = [k for k in REQUIRED[provider] if not str(config.get(k, "")).strip()]
+        if not platform.evolution_ready():
+            raise ValueError("QR linking isn't set up yet. Ask the platform admin to add the WhatsApp server.")
+        config = {"use_platform": True}
+        missing = []
     else:
         missing = [k for k in REQUIRED[provider] if not str(config.get(k, "")).strip()]
     if missing:

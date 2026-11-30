@@ -109,10 +109,21 @@ def update(section: str, patch: dict) -> dict:
                 stored[f"{k}_enc"] = encrypt(patch[k].strip())
         elif k in patch:
             stored[k] = _coerce(patch[k], default)
+            if section == "email" and k == "host":
+                stored[k] = clean_host(stored[k])
     execute("INSERT INTO platform_settings (key, value, updated_at) VALUES (?,?,?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
             [section, jdump(stored), utcnow()])
     return public(section)
+
+
+def clean_host(host: str) -> str:
+    """'smtps://smtp.hostinger.com:465/ ' -> 'smtp.hostinger.com' (people paste URLs and ports)."""
+    host = (host or "").strip()
+    host = host.split("://", 1)[-1].split("/", 1)[0]
+    if host.count(":") == 1:
+        host = host.split(":", 1)[0]
+    return host.strip().lower()
 
 
 def _coerce(value, default):

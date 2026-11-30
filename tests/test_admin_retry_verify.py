@@ -188,12 +188,18 @@ def test_evolution_numbers_use_the_platform_server(app, client, monkeypatch):
     monkeypatch.setattr("app.whatsapp.adapters.requests.request",
                         lambda method, url, timeout, headers=None, json=None: seen.append((url, headers["apikey"])) or R())
     assert client.get("/api/me").get_json()["setup"]["platform_evolution"] is False
-    assert client.post("/api/whatsapp/connections", json={"name": "S", "provider": "evolution", "config": {}}).status_code == 400
+    r = client.post("/api/whatsapp/connections", json={"name": "S", "provider": "evolution", "config": {}})
+    assert r.status_code == 400 and "platform admin" in r.get_json()["error"]
+    # a workspace can't bring its own Evolution server, even when it sends one
+    r = client.post("/api/whatsapp/connections", json={"name": "S", "provider": "evolution",
+                                                       "config": {"server_url": "https://evo.mine", "api_key": "MINE"}})
+    assert r.status_code == 400 and not seen
     client.put("/api/admin/settings/evolution", json={"server_url": "https://evo.platform", "api_key": "PK"})
     assert client.get("/api/me").get_json()["setup"]["platform_evolution"] is True
-    r = client.post("/api/whatsapp/connections", json={"name": "S", "provider": "evolution", "config": {}})
+    r = client.post("/api/whatsapp/connections", json={"name": "S", "provider": "evolution",
+                                                       "config": {"server_url": "https://evo.mine", "api_key": "MINE"}})
     assert r.status_code == 201
-    assert seen and all(u.startswith("https://evo.platform/") and k == "PK" for u, k in seen)
+    assert seen and all(u.startswith("https://evo.platform/") and k == "PK" for u, k in seen)   # theirs ignored
     # rotating the key in Admin applies to numbers already linked
     client.put("/api/admin/settings/evolution", json={"api_key": "PK2"})
     seen.clear()
@@ -262,3 +268,11 @@ def test_resend_is_throttled_and_quiet_about_unknown_emails(app, client, outbox)
 def test_admin_can_send_a_test_email(client, outbox):
     r = client.post("/api/admin/test/email", json={"settings": {"host": "smtp.test", "from_email": "a@x.co"}})
     assert r.status_code == 200 and outbox[-1][0] == "owner@x.co"
+
+
+def test_smtp_host_is_cleaned_and_unknown_hosts_explained(app, client):
+    client.put("/api/admin/settings/email", json={"host": " https://SMTP.Hostinger.com:465/ ", "from_email": "a@x.co"})
+    assert client.get("/api/admin/settings").get_json()["email"]["host"] == "smtp.hostinger.com"
+    assert client.put("/api/admin/settings/email", json={"host": "not a host"}).status_code == 400
+    r = client.post("/api/admin/test/email", json={"settings": {"host": "no-such-host.invalid", "from_email": "a@x.co"}})
+    assert r.status_code == 502 and "Couldn't find the SMTP server" in r.get_json()["error"]

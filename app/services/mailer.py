@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import smtplib
+import socket
 import ssl
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
@@ -43,11 +44,14 @@ def send(to: str, subject: str, text: str, html: str | None = None, settings: di
                 server.login(cfg["username"], cfg["password"])
             server.send_message(msg)
     except (smtplib.SMTPException, OSError, ssl.SSLError) as exc:
-        current_app.logger.warning("email to %s failed: %s", to, exc)
-        raise MailError(_friendly(exc)) from exc
+        current_app.logger.warning("email to %s via %s:%s failed: %s", to, cfg["host"], port, exc)
+        raise MailError(_friendly(exc, cfg["host"])) from exc
 
 
-def _friendly(exc: Exception) -> str:
+def _friendly(exc: Exception, host: str = "") -> str:
+    if isinstance(exc, socket.gaierror):
+        return (f"Couldn't find the SMTP server \"{host}\". Check the spelling (for Hostinger it's smtp.hostinger.com). "
+                "If it's right, the server's DNS isn't working.")
     if isinstance(exc, smtplib.SMTPAuthenticationError):
         return "The SMTP server refused the username or password."
     if isinstance(exc, smtplib.SMTPRecipientsRefused):

@@ -183,9 +183,9 @@ SPEC = [
          body=[F("name", S, False, "Label, e.g. \"Support line\""),
                F("provider", S, True, "`evolution` · `meta_cloud` · `generic` (· `sandbox` with test tools)"),
                F("phone_number", S, False, "Display only"),
-               F("config", O, True, "Credentials (stored encrypted). evolution: `{server_url, api_key}` · meta_cloud: `{phone_number_id, access_token, app_secret, verify_token}` · generic: `{send_url, token?}` · sandbox: `{}`")],
+               F("config", O, True, "Credentials (stored encrypted). evolution: `{}` (always linked through the platform admin's server; any server sent is ignored) · meta_cloud: `{phone_number_id, access_token, app_secret, verify_token}` · generic: `{send_url, token?}` · sandbox: `{}`")],
          returns="`connection` (201). Evolution adds `qr` (data URL) and `pairing_code` when the server answered; if it didn't, `status` is `error` with the reason in `status_detail`.",
-         errors=["400 unknown provider or missing config keys"]),
+         errors=["400 unknown provider, missing config keys, or (evolution) the platform admin hasn't set up the WhatsApp server"]),
     dict(group="WhatsApp numbers", method="PATCH", path="/api/whatsapp/connections/{cid}", role="admin", summary="Rename a number or set its defaults for new chats.",
          params=[F("cid", I, True, "Connection id")],
          body=[F("name", S, False, ""), F("phone_number", S, False, ""), F("default_agent_id", I, False, "Agent for new chats on this number (null = workspace default)"),
@@ -468,8 +468,9 @@ def capture():
                                                "request": json.loads(meta_body), "response": r.get_json(),
                                                "headers": {"X-Hub-Signature-256": "sha256=<hmac of raw body>"}}
     # qr on an evolution number whose server is unreachable -> documents the 502 path; success shape is static
+    call("PUT", "/api/admin/settings/{section}", "/api/admin/settings/evolution", {"server_url": "http://127.0.0.1:9", "api_key": "k"}, record=False)
     _, ev = call("POST", "/api/whatsapp/connections", "/api/whatsapp/connections",
-                 {"name": "QR line", "provider": "evolution", "config": {"server_url": "http://127.0.0.1:9", "api_key": "k"}}, record=False)
+                 {"name": "QR line", "provider": "evolution", "config": {}}, record=False)
     call("GET", "/api/whatsapp/connections/{cid}/qr", f"/api/whatsapp/connections/{ev['connection']['id']}/qr", record=False)
     # inbox
     _, chats = call("GET", "/api/inbox/chats", "/api/inbox/chats?filter=all")

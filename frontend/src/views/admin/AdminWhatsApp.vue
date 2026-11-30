@@ -1,6 +1,6 @@
 <template>
   <template v-if="ready">
-    <SettingsGroup title="Shared Evolution API server" desc="With this set, adding a WhatsApp number is just a name and a QR scan. Workspaces can still use their own server.">
+    <SettingsGroup title="Shared Evolution API server" desc="Every QR-linked WhatsApp number goes through this server. Workspaces can’t use their own: they just name the number and scan the QR code. Without it, QR linking is unavailable.">
       <SettingsRow title="Server URL" desc="The address of your Evolution API, e.g. https://evo.your-domain.com.">
         <input v-model="form.server_url" class="input" type="url" style="width:320px" placeholder="https://evo.your-domain.com" aria-label="Server URL">
       </SettingsRow>

@@ -109,8 +109,8 @@ def test_evolution_connection_setup_calls(client, monkeypatch):
         return R({})
     monkeypatch.setattr("app.whatsapp.adapters.requests.request", fake_request)
 
-    r = client.post("/api/whatsapp/connections", json={"name": "Support", "provider": "evolution",
-                                                       "config": {"server_url": "https://evo.test", "api_key": "K"}})
+    client.put("/api/admin/settings/evolution", json={"server_url": "https://evo.test", "api_key": "K"})
+    r = client.post("/api/whatsapp/connections", json={"name": "Support", "provider": "evolution", "config": {}})
     conn = r.get_json()["connection"]
     assert r.status_code == 201 and r.get_json()["connection"]["status"] == "pending"
     paths = [c[1] for c in calls]

@@ -171,3 +171,11 @@
   page and "Check your inbox" screen). Invited teammates and existing accounts count as confirmed. Without email
   set up, accounts are confirmed automatically so sign-ups never get stuck.
 - Migration `004_admin_retries_verification.sql`. 21 new tests (62 total).
+
+## 1.6.1 (2026-11-30)
+- Admin › Email: the SMTP server name is cleaned when saved (`https://`, ports and spaces removed), and an unknown
+  server name now says "Couldn't find the SMTP server …" instead of `gaierror`. After a successful test with unsaved
+  changes, the page reminds you to save: real emails use the saved settings.
+- **QR (Evolution) numbers always use the platform admin's server.** Workspaces can no longer enter their own
+  Evolution server URL or key; the option is shown as "Link with a QR code" and only needs a name and a scan. Until
+  the admin sets up Admin › WhatsApp server, QR linking is unavailable and says so. Numbers linked before keep working.

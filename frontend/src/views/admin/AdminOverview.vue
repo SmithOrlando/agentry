@@ -50,8 +50,8 @@ const checks = computed(() => {
   return [
     { title: "Default model", ok: c.llm, to: "admin-model", okText: "Workspaces can reply without adding their own key.",
       todo: "Each workspace has to add its own API key before its agents can reply." },
-    { title: "WhatsApp server", ok: c.evolution, optional: true, to: "admin-whatsapp", okText: "Linking a number is just a QR scan.",
-      todo: "People enter their own Evolution server, or use the Cloud API." },
+    { title: "WhatsApp server", ok: c.evolution, to: "admin-whatsapp", okText: "Workspaces link numbers by scanning a QR code.",
+      todo: "Needed for QR-linked numbers. Until then, workspaces can only use the Cloud API or another gateway." },
     { title: "Email", ok: c.email, to: "admin-email", okText: c.verification ? "Confirmation emails are on." : "Ready to send confirmation emails.",
       todo: c.verification_wanted ? "Needed for email confirmation. Until then, new accounts are confirmed automatically." : "Needed to confirm new accounts’ emails." },
     { title: "Sign-up", ok: true, to: "admin-signup",

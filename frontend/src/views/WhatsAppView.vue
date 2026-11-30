@@ -46,9 +46,14 @@
             </label>
           </div>
           <div class="col-12">
-            <p v-if="sharedEvolution" class="note ok-note"><AppIcon name="check" size="18" />
-              <span>Your platform has a WhatsApp server ready. Just connect and scan the QR code.
-                <button class="linkish" type="button" @click="ownServer = true">Use my own Evolution server</button></span></p>
+            <template v-if="draft.provider === 'evolution'">
+              <p v-if="evolutionReady" class="note ok-note"><AppIcon name="check" size="18" />
+                <span>Just connect, then scan the QR code with the phone you want to link.</span></p>
+              <p v-else class="note warn-note"><AppIcon name="alert" size="18" />
+                <span>QR linking isn’t set up on this server yet.
+                  <RouterLink v-if="session.user?.is_platform_admin" :to="{ name: 'admin-whatsapp' }">Set up the WhatsApp server</RouterLink>
+                  <template v-else>Ask the platform admin to set up the WhatsApp server.</template></span></p>
+            </template>
             <div v-for="f in fields" :key="f.key" class="field">
               <label :for="`f-${f.key}`">{{ f.label }}</label>
               <input :id="`f-${f.key}`" v-model="draft.config[f.key]" class="input" :type="f.type" :placeholder="f.placeholder">
@@ -56,7 +61,7 @@
             <span v-if="draft.provider === 'meta_cloud'" class="hint">After saving, copy the webhook URL from “Details” into your Meta app.</span>
           </div>
           <p class="note"><AppIcon name="shield" size="18" /><span>Unofficial links can be rate-limited or banned. Use the Cloud API for business-critical numbers.</span></p>
-          <button class="btn pri" type="button" :disabled="creating" @click="create">{{ creating ? "Connecting…" : "Connect number" }}</button>
+          <button class="btn pri" type="button" :disabled="creating || (draft.provider === 'evolution' && !evolutionReady)" @click="create">{{ creating ? "Connecting…" : "Connect number" }}</button>
         </section>
 
         <section v-if="qrFor" class="card" style="flex:1 1 440px">
@@ -112,12 +117,12 @@ import { del, get, post } from "../api.js";
 import { can, session } from "../session.js";
 import { ask, ago, colorFor, copy, fail, signals, toast } from "../utils.js";
 
-const PROVIDER_LABEL = { evolution: "Evolution API", meta_cloud: "Cloud API · Meta", generic: "Gateway", sandbox: "Sandbox" };
+const PROVIDER_LABEL = { evolution: "QR link", meta_cloud: "Cloud API · Meta", generic: "Gateway", sandbox: "Sandbox" };
 const STATUS = { connected: ["Live", "ok"], pending: ["Waiting for scan", "warn"], expired: ["Session expired", "err"],
   disconnected: ["Disconnected", "err"], error: ["Error", "err"] };
 const status = (c) => STATUS[c.status] || [c.status, "muted"];
 const PROVIDERS = [
-  { id: "evolution", icon: "qr", title: "Evolution API", tag: "Unofficial", tagClass: "warn", desc: "Scan a QR code — fastest setup. Links like WhatsApp Web." },
+  { id: "evolution", icon: "qr", title: "Link with a QR code", tag: "Unofficial", tagClass: "warn", desc: "Scan a QR code with your phone — fastest setup. Links like WhatsApp Web." },
   { id: "meta_cloud", icon: "shield", title: "WhatsApp Cloud API", tag: "Official", tagClass: "ok", desc: "Meta Business API. Needs a phone number ID, token and app secret." },
   { id: "generic", icon: "link", title: "Other gateway", desc: "WAHA, Z-API, Twilio — any webhook + send API." },
   { id: "sandbox", icon: "bolt", title: "Sandbox (testing)", desc: "No real phone. Simulate customer messages to try your agents." },
@@ -125,13 +130,12 @@ const PROVIDERS = [
 // Sandbox numbers and Simulate are testing tools: only shown when the server enables them (ENABLE_TEST_TOOLS).
 const testTools = computed(() => !!session.setup?.test_tools);
 const providers = computed(() => PROVIDERS.filter((p) => p.id !== "sandbox" || testTools.value));
-// The admin set a shared Evolution server (Admin › WhatsApp): no URL or key to type.
-const ownServer = ref(false);
-const sharedEvolution = computed(() => draft.provider === "evolution" && !!session.setup?.platform_evolution && !ownServer.value);
-const fields = computed(() => (sharedEvolution.value ? [] : FIELDS[draft.provider]));
+// QR (Evolution) numbers always link through the platform admin's server (Admin › WhatsApp server):
+// workspaces never enter a server URL or key.
+const evolutionReady = computed(() => !!session.setup?.platform_evolution);
+const fields = computed(() => FIELDS[draft.provider]);
 const FIELDS = {
-  evolution: [{ key: "server_url", label: "Evolution server URL", placeholder: "https://evo.your-domain.com", type: "url" },
-    { key: "api_key", label: "Evolution API key", placeholder: "", type: "password" }],
+  evolution: [],
   meta_cloud: [{ key: "phone_number_id", label: "Phone number ID", type: "text" }, { key: "access_token", label: "Permanent access token", type: "password" },
     { key: "app_secret", label: "App secret", type: "password" }, { key: "verify_token", label: "Webhook verify token (any random text)", type: "text" }],
   generic: [{ key: "send_url", label: "Send URL (we POST {to, text})", placeholder: "https://…", type: "url" },
@@ -140,7 +144,7 @@ const FIELDS = {
 };
 const HOOK_HINT = {
   meta_cloud: "Paste in Meta › WhatsApp › Configuration as the Callback URL, with your verify token.",
-  evolution: "Registered on your Evolution instance automatically.",
+  evolution: "Registered on the platform's WhatsApp server automatically.",
   generic: "Your gateway must POST {from, name, text, id} here.",
   sandbox: "Use Simulate to send test messages.",
 };
@@ -159,7 +163,7 @@ const qrMessage = ref("Generating…");
 const qrState = ref("Waiting for scan…");
 let qrTimer = null;
 
-watch(() => draft.provider, () => { draft.config = {}; ownServer.value = false; });
+watch(() => draft.provider, () => { draft.config = {}; });
 
 async function load() {
   try { connections.value = (await get("/whatsapp/connections")).connections; } catch (e) { fail(e); }
@@ -242,6 +246,6 @@ onUnmounted(() => clearInterval(qrTimer));
 .col-12 { display: flex; flex-direction: column; gap: 12px; }
 .steps { margin: 0; padding-left: 18px; line-height: 2; flex: 1 1 200px; }
 .ok-note { border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
-.linkish { all: unset; cursor: pointer; color: var(--pri-tx); font-weight: 600; text-decoration: underline; margin-left: 4px; }
-.linkish:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
+.warn-note { border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.warn-note > :deep(svg), .ok-note > :deep(svg) { flex-shrink: 0; }
 </style>

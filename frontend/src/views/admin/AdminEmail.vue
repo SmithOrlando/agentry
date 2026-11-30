@@ -33,7 +33,7 @@
       </SettingsRow>
     </SettingsGroup>
 
-    <SettingsGroup title="Send a test" desc="Uses what’s on this page, even before you save.">
+    <SettingsGroup title="Send a test" desc="Uses what’s on this page, even before you save. Real emails use the saved settings.">
       <SettingsRow title="Send to">
         <div class="ad-row">
           <input v-model="testTo" class="input" type="email" style="width:260px" aria-label="Test recipient">
@@ -70,7 +70,7 @@ async function test() {
   testing.value = true;
   try {
     const r = await post("/admin/test/email", { to: testTo.value, settings: { ...form } });
-    toast(`Test email sent to ${r.to}`);
+    toast(dirty.value ? `Test email sent to ${r.to}. Press Save changes so real emails use these settings.` : `Test email sent to ${r.to}`);
   } catch (e) { fail(e); }
   testing.value = false;
 }
