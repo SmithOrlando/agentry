@@ -1,5 +1,5 @@
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import current_app, g, jsonify, request
 
@@ -7,6 +7,7 @@ from ..db import execute, get_db, insert, query, query_one, update, utcnow
 from ..llm import router
 from ..llm.providers import PROVIDER_LABELS, PROVIDERS, LLMError
 from ..security import encrypt, role_required
+from ..services import mailer, platform
 from ..services import settings as ssvc
 from ..services.connections import list_connections
 from . import body, bp, err, ws
@@ -159,13 +160,39 @@ def provider_test(provider):
 
 
 # ------------------------------------------------------------- team
+def _invite_expiry(created_at: str) -> datetime:
+    return datetime.strptime(created_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) + \
+        timedelta(days=current_app.config["INVITE_EXPIRY_DAYS"])
+
+
+def _send_invite(email: str, role: str, token: str) -> bool:
+    """Email the invite link if email is set up. False when it couldn't be sent (the link is still shown)."""
+    if not platform.smtp_ready():
+        return False
+    ws_row = query_one("SELECT name FROM workspaces WHERE id = ?", [ws()])
+    link = f"{current_app.config['FRONTEND_URL']}/register?invite={token}"
+    subject, text, html = mailer.invite_email(g.user["name"], ws_row["name"], role, link, current_app.config["INVITE_EXPIRY_DAYS"])
+    try:
+        mailer.send(email, subject, text, html)
+        return True
+    except mailer.MailError as exc:
+        current_app.logger.warning("invite email to %s not sent: %s", email, exc)
+        return False
+
+
 @bp.get("/team")
 @role_required("viewer")
 def team_get():
     members = query("SELECT id, name, email, role, last_active_at FROM users WHERE workspace_id = ? ORDER BY id", [ws()])
     invites = query("SELECT id, email, role, created_at FROM invites WHERE workspace_id = ? AND accepted_at IS NULL",
                     [ws()])
-    return jsonify(members=members, invites=invites, me=g.user["id"])
+    now = datetime.now(timezone.utc)
+    for i in invites:
+        exp = _invite_expiry(i["created_at"])
+        i["expires_at"] = exp.strftime("%Y-%m-%dT%H:%M:%SZ")
+        i["expired"] = exp < now
+    return jsonify(members=members, invites=invites, me=g.user["id"], email_ready=platform.smtp_ready(),
+                   invite_days=current_app.config["INVITE_EXPIRY_DAYS"])
 
 
 @bp.post("/team/invites")
@@ -179,16 +206,37 @@ def team_invite():
     for email in [e.strip().lower() for e in str(d.get("emails") or "").replace(";", ",").split(",") if e.strip()]:
         if "@" not in email:
             continue
+        if query_one("SELECT id FROM users WHERE email = ?", [email]):
+            # One account belongs to one workspace, so an existing account can't accept an invite.
+            out.append({"email": email, "link": None, "email_sent": False,
+                        "error": "Already has an Agentry account, so they can't join another workspace with this email."})
+            continue
         token = secrets.token_urlsafe(24)
         get_db().execute("INSERT OR REPLACE INTO invites (workspace_id, email, role, token, invited_by, created_at) "
                          "VALUES (?,?,?,?,?,?)", [ws(), email, role, token, g.user["id"], utcnow()])
         get_db().commit()
-        # No email service is wired yet: return the link so an admin can share it.
-        out.append({"email": email, "link": f"{current_app.config['FRONTEND_URL']}/register?invite={token}"})
+        out.append({"email": email, "link": f"{current_app.config['FRONTEND_URL']}/register?invite={token}",
+                    "email_sent": _send_invite(email, role, token)})
     if not out:
         return err("Enter at least one email address")
-    ssvc.audit(ws(), g.user["id"], "invited", ", ".join(o["email"] for o in out))
+    sent = [o["email"] for o in out if o.get("link")]
+    if sent:
+        ssvc.audit(ws(), g.user["id"], "invited", ", ".join(sent))
     return jsonify(invites=out), 201
+
+
+@bp.post("/team/invites/<int:iid>/resend")
+@role_required("admin")
+def team_invite_resend(iid):
+    """A fresh link (the old one stops working) with a new expiry, emailed again if email is set up."""
+    inv = query_one("SELECT * FROM invites WHERE id = ? AND workspace_id = ? AND accepted_at IS NULL", [iid, ws()])
+    if not inv:
+        return err("Invite not found", 404)
+    token = secrets.token_urlsafe(24)
+    execute("UPDATE invites SET token = ?, created_at = ?, invited_by = ? WHERE id = ?", [token, utcnow(), g.user["id"], iid])
+    ssvc.audit(ws(), g.user["id"], "re-sent invite", inv["email"])
+    return jsonify(email=inv["email"], link=f"{current_app.config['FRONTEND_URL']}/register?invite={token}",
+                   email_sent=_send_invite(inv["email"], inv["role"], token))
 
 
 @bp.delete("/team/invites/<int:iid>")

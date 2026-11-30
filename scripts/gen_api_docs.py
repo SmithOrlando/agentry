@@ -285,11 +285,17 @@ SPEC = [
 ] + [
     # ------------------------------------------------------------------ team, usage, audit
     dict(group="Team", method="GET", path="/api/team", role="viewer", summary="Members and pending invites.",
-         returns="`members[]` {id, name, email, role, last_active_at}, `invites[]` {id, email, role, created_at}, `me` (your user id)"),
+         returns="`members[]` {id, name, email, role, last_active_at}, `invites[]` {id, email, role, created_at, expires_at, expired}, `me` (your user id), "
+                 "`email_ready` (invites are emailed), `invite_days` (how long a link works)"),
     dict(group="Team", method="POST", path="/api/team/invites", role="admin",
-         summary="Create invite links (no email is sent; share the link).",
+         summary="Invite people. Each gets a one-time link that works for INVITE_EXPIRY_DAYS (7); it is emailed when Admin › Email is set up.",
          body=[F("emails", S, True, "One or more addresses, comma or semicolon separated"), F("role", S, False, "`admin` · `supervisor` (default) · `viewer`")],
-         returns="`invites[]` {email, link} (201)", errors=["400 no valid email / invalid role"]),
+         returns="`invites[]` {email, link, email_sent} (201). An address that already has an account gets `link: null` and `error` "
+                 "(one account belongs to one workspace).", errors=["400 no valid email / invalid role"]),
+    dict(group="Team", method="POST", path="/api/team/invites/{iid}/resend", role="admin",
+         summary="Send a pending invite again: a fresh link (the old one stops working) with a new expiry, emailed when email is set up.",
+         params=[F("iid", I, True, "Invite id from `GET /api/team`")],
+         returns="`{email, link, email_sent}`", errors=["404 no such pending invite"]),
     dict(group="Team", method="DELETE", path="/api/team/invites/{iid}", role="admin", summary="Revoke a pending invite.",
          params=[F("iid", I, True, "Invite id")], returns="`{ok: true}`"),
     dict(group="Team", method="PATCH", path="/api/team/members/{uid}", role="admin", summary="Change a member's role.",
@@ -518,6 +524,7 @@ def capture():
     call("PATCH", "/api/team/members/{uid}", f"/api/team/members/{sam['id']}", {"role": "viewer"})
     call("DELETE", "/api/team/members/{uid}", f"/api/team/members/{sam['id']}")
     pending = next(i for i in team["invites"])
+    call("POST", "/api/team/invites/{iid}/resend", f"/api/team/invites/{pending['id']}/resend")
     call("DELETE", "/api/team/invites/{iid}", f"/api/team/invites/{pending['id']}")
     # platform admin (the owner is the first account, so the platform admin)
     call("GET", "/api/admin/overview", "/api/admin/overview")

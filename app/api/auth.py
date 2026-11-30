@@ -83,6 +83,9 @@ def register():
         inv = query_one("SELECT * FROM invites WHERE token = ? AND accepted_at IS NULL", [token])
         if not inv or inv["email"].lower() != email:
             return err("This invite is invalid or was already used", 400)
+        sent = datetime.strptime(inv["created_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        if (datetime.now(timezone.utc) - sent).days >= current_app.config["INVITE_EXPIRY_DAYS"]:
+            return err("This invite has expired. Ask the person who invited you to send a new one.", 400, code="invite_expired")
         # The invite was made out to this address by a workspace admin, so it counts as verified.
         uid = insert("users", {"workspace_id": inv["workspace_id"], "email": email, "name": name,
                                "password_hash": hash_password(password), "role": inv["role"],

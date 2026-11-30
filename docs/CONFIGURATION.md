@@ -27,6 +27,7 @@ local development. Source of truth: `app/config.py`.
 | `ALLOW_REGISTRATION` | `true` | Default for Admin › Sign-up › "Anyone can create an account" (the admin page wins once saved). `false` = only invites |
 | `PLATFORM_ADMIN_EMAILS` | empty | Comma-separated emails that are always platform admins. The first account on a fresh install is one automatically; `flask make-admin EMAIL` adds more |
 | `VERIFY_TOKEN_HOURS` | `48` | How long an email confirmation link works |
+| `INVITE_EXPIRY_DAYS` | `7` | How long a team invite link works (Settings › Team › Resend makes a fresh one) |
 | `SESSION_COOKIE_SECURE` | `false` | |
 | `LOG_LEVEL` | `INFO` | |
 | `PLATFORM_LLM_PROVIDER` | empty (none) | `openai`, `anthropic`, `gemini`, `deepseek`, `qwen`, `openai_compatible`. Empty = no hidden default: every workspace adds its own key |

@@ -38,7 +38,7 @@ curl -b jar -H "X-CSRF-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"
 - **WhatsApp numbers**: [`GET /api/whatsapp/connections`](#get-api-whatsapp-connections) · [`POST /api/whatsapp/connections`](#post-api-whatsapp-connections) · [`PATCH /api/whatsapp/connections/{cid}`](#patch-api-whatsapp-connections-cid) · [`DELETE /api/whatsapp/connections/{cid}`](#delete-api-whatsapp-connections-cid) · [`GET /api/whatsapp/connections/{cid}/qr`](#get-api-whatsapp-connections-cid-qr) · [`POST /api/whatsapp/connections/{cid}/refresh`](#post-api-whatsapp-connections-cid-refresh) · [`POST /api/whatsapp/connections/{cid}/simulate`](#post-api-whatsapp-connections-cid-simulate)
 - **Inbox**: [`GET /api/inbox/chats`](#get-api-inbox-chats) · [`GET /api/inbox/chats/{cid}`](#get-api-inbox-chats-cid) · [`PATCH /api/inbox/chats/{cid}`](#patch-api-inbox-chats-cid) · [`DELETE /api/inbox/chats/{cid}`](#delete-api-inbox-chats-cid) · [`POST /api/inbox/chats/{cid}/messages`](#post-api-inbox-chats-cid-messages) · [`POST /api/inbox/chats/{cid}/takeover`](#post-api-inbox-chats-cid-takeover) · [`POST /api/inbox/chats/{cid}/resume`](#post-api-inbox-chats-cid-resume) · [`POST /api/inbox/chats/{cid}/ask-agent`](#post-api-inbox-chats-cid-ask-agent) · [`POST /api/inbox/messages/{mid}/approve`](#post-api-inbox-messages-mid-approve) · [`POST /api/inbox/messages/{mid}/discard`](#post-api-inbox-messages-mid-discard)
 - **Settings**: [`GET /api/settings/general`](#get-api-settings-general) · [`PATCH /api/settings/general`](#patch-api-settings-general) · [`DELETE /api/settings/workspace`](#delete-api-settings-workspace) · [`GET /api/settings/llm`](#get-api-settings-llm) · [`PATCH /api/settings/llm`](#patch-api-settings-llm) · [`PUT /api/settings/providers/{provider}`](#put-api-settings-providers-provider) · [`DELETE /api/settings/providers/{provider}`](#delete-api-settings-providers-provider) · [`GET /api/settings/providers/{provider}/models`](#get-api-settings-providers-provider-models) · [`POST /api/settings/providers/{provider}/test`](#post-api-settings-providers-provider-test) · [`GET /api/settings/whatsapp`](#get-api-settings-whatsapp) · [`PATCH /api/settings/whatsapp`](#patch-api-settings-whatsapp) · [`GET /api/settings/agent-defaults`](#get-api-settings-agent-defaults) · [`PATCH /api/settings/agent-defaults`](#patch-api-settings-agent-defaults) · [`GET /api/settings/security`](#get-api-settings-security) · [`PATCH /api/settings/security`](#patch-api-settings-security)
-- **Team**: [`GET /api/team`](#get-api-team) · [`POST /api/team/invites`](#post-api-team-invites) · [`DELETE /api/team/invites/{iid}`](#delete-api-team-invites-iid) · [`PATCH /api/team/members/{uid}`](#patch-api-team-members-uid) · [`DELETE /api/team/members/{uid}`](#delete-api-team-members-uid)
+- **Team**: [`GET /api/team`](#get-api-team) · [`POST /api/team/invites`](#post-api-team-invites) · [`POST /api/team/invites/{iid}/resend`](#post-api-team-invites-iid-resend) · [`DELETE /api/team/invites/{iid}`](#delete-api-team-invites-iid) · [`PATCH /api/team/members/{uid}`](#patch-api-team-members-uid) · [`DELETE /api/team/members/{uid}`](#delete-api-team-members-uid)
 - **Usage & audit**: [`GET /api/usage`](#get-api-usage) · [`GET /api/audit`](#get-api-audit) · [`GET /api/export`](#get-api-export)
 - **Admin**: [`GET /api/admin/overview`](#get-api-admin-overview) · [`GET /api/admin/settings`](#get-api-admin-settings) · [`PUT /api/admin/settings/{section}`](#put-api-admin-settings-section) · [`POST /api/admin/test/email`](#post-api-admin-test-email) · [`POST /api/admin/test/llm`](#post-api-admin-test-llm) · [`POST /api/admin/test/evolution`](#post-api-admin-test-evolution) · [`GET /api/admin/users`](#get-api-admin-users) · [`PATCH /api/admin/users/{uid}`](#patch-api-admin-users-uid) · [`POST /api/admin/users/{uid}/resend`](#post-api-admin-users-uid-resend)
 - **Webhooks**: [`POST /webhooks/{provider}/{conn_id}/{token}`](#post-webhooks-provider-conn-id-token) · [`GET /webhooks/meta/{conn_id}`](#get-webhooks-meta-conn-id) · [`POST /webhooks/meta/{conn_id}`](#post-webhooks-meta-conn-id)
@@ -286,7 +286,7 @@ Example response `200`:
 
 ```json
 {
-  "csrf": "h71E-0IAM3a0jSrf4qkn-gjt_oB97Ck7reCw-3JHEGk",
+  "csrf": "mHUv0WKlfkye4pHJ_Fk1CfwZ6rjfE6oKjvIlxAB49aE",
   "setup": {
     "model_ready": false,
     "platform_evolution": false,
@@ -336,7 +336,7 @@ Example response `200`:
       "agent_id": 1,
       "id": 1,
       "title": "What is the return policy for sale items?",
-      "updated_at": "2026-11-30T07:30:23Z"
+      "updated_at": "2026-11-30T08:17:22Z"
     }
   ]
 }
@@ -405,7 +405,7 @@ Example response `200`:
 {
   "messages": [
     {
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "id": 1,
       "meta": {},
       "role": "user",
@@ -413,7 +413,7 @@ Example response `200`:
       "text": "What is the return policy for sale items?"
     },
     {
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "id": 2,
       "meta": {
         "agent": "Customer Service",
@@ -431,10 +431,10 @@ Example response `200`:
   ],
   "session": {
     "agent_id": 1,
-    "created_at": "2026-11-30T07:30:23Z",
+    "created_at": "2026-11-30T08:17:22Z",
     "id": 1,
     "title": "What is the return policy for sale items?",
-    "updated_at": "2026-11-30T07:30:23Z",
+    "updated_at": "2026-11-30T08:17:22Z",
     "user_id": 1,
     "workspace_id": 1
   }
@@ -562,14 +562,14 @@ Example response `200`:
       "active_model": "Platform default",
       "chat_count": 0,
       "color": "#1F6FEB",
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "description": "Orders, returns, FAQs",
       "file_count": 0,
       "id": 1,
       "instructions": "You are the customer service agent for {business}. Be warm and brief: two or three sentences. Help customers with orders, returns and que…",
       "model_override": null,
       "name": "Customer Service",
-      "updated_at": "2026-11-30T07:30:23Z",
+      "updated_at": "2026-11-30T08:17:22Z",
       "workspace_id": 1
     },
     {
@@ -577,14 +577,14 @@ Example response `200`:
       "active_model": "Platform default",
       "chat_count": 0,
       "color": "#E8590C",
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "description": "Tasks, deadlines, follow-ups",
       "file_count": 0,
       "id": 2,
       "instructions": "You coordinate projects for {business}. Confirm dates, owners and next steps clearly. Never promise a date that is not in the sources.",
       "model_override": null,
       "name": "Project Manager",
-      "updated_at": "2026-11-30T07:30:23Z",
+      "updated_at": "2026-11-30T08:17:22Z",
       "workspace_id": 1
     },
     "… 2 more"
@@ -755,7 +755,7 @@ Example response `200`:
         }
       ],
       "chunk_count": 0,
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "error": "That address is not allowed",
       "filename": "http://127.0.0.1/internal",
       "id": 3,
@@ -763,7 +763,7 @@ Example response `200`:
       "size_bytes": 0,
       "source_url": "http://127.0.0.1/internal",
       "status": "failed",
-      "updated_at": "2026-11-30T07:30:23Z"
+      "updated_at": "2026-11-30T08:17:22Z"
     },
     {
       "agents": [
@@ -773,7 +773,7 @@ Example response `200`:
         }
       ],
       "chunk_count": 1,
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "error": null,
       "filename": "shipping.txt",
       "id": 2,
@@ -781,7 +781,7 @@ Example response `200`:
       "size_bytes": 43,
       "source_url": null,
       "status": "ready",
-      "updated_at": "2026-11-30T07:30:23Z"
+      "updated_at": "2026-11-30T08:17:22Z"
     },
     "… 1 more"
   ],
@@ -1048,19 +1048,19 @@ Example response `200`:
   "connections": [
     {
       "account_name": "",
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "default_agent_id": 1,
       "default_mode": "draft",
       "id": 1,
-      "last_event_at": "2026-11-30T07:30:23Z",
-      "last_message_at": "2026-11-30T07:30:23Z",
+      "last_event_at": "2026-11-30T08:17:22Z",
+      "last_message_at": "2026-11-30T08:17:22Z",
       "name": "Support line",
       "phone_number": "+57 300 000 4821",
       "profile_picture": "",
       "provider": "sandbox",
       "status": "connected",
       "status_detail": "",
-      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/hTxymn5dXE15SCQCqTftMbHkDrNqQo-x"
+      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
     }
   ]
 }
@@ -1105,7 +1105,7 @@ Example response `201`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-30T07:30:23Z",
+    "created_at": "2026-11-30T08:17:22Z",
     "default_agent_id": null,
     "default_mode": null,
     "id": 1,
@@ -1116,7 +1116,7 @@ Example response `201`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/hTxymn5dXE15SCQCqTftMbHkDrNqQo-x"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
   }
 }
 ```
@@ -1166,7 +1166,7 @@ Example response `200`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-30T07:30:23Z",
+    "created_at": "2026-11-30T08:17:22Z",
     "default_agent_id": 1,
     "default_mode": "draft",
     "id": 1,
@@ -1177,7 +1177,7 @@ Example response `200`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/hTxymn5dXE15SCQCqTftMbHkDrNqQo-x"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
   }
 }
 ```
@@ -1271,7 +1271,7 @@ Example response `200`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-30T07:30:23Z",
+    "created_at": "2026-11-30T08:17:22Z",
     "default_agent_id": 1,
     "default_mode": "draft",
     "id": 1,
@@ -1282,7 +1282,7 @@ Example response `200`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/hTxymn5dXE15SCQCqTftMbHkDrNqQo-x"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
   }
 }
 ```
@@ -1378,7 +1378,7 @@ Example response `200`:
       "handoff_active": 0,
       "handoff_reason": null,
       "id": 2,
-      "last_message_at": "2026-11-30T07:30:23Z",
+      "last_message_at": "2026-11-30T08:17:22Z",
       "last_message_preview": "Hola",
       "mode": "draft",
       "unread_count": 1,
@@ -1395,7 +1395,7 @@ Example response `200`:
       "handoff_active": 0,
       "handoff_reason": null,
       "id": 1,
-      "last_message_at": "2026-11-30T07:30:23Z",
+      "last_message_at": "2026-11-30T08:17:22Z",
       "last_message_preview": "And shipping to Bogota?",
       "mode": "draft",
       "unread_count": 2,
@@ -1449,13 +1449,13 @@ Example response `200`:
     "connection_name": "Support line",
     "contact_id": 1,
     "contact_name": "Maria López",
-    "contact_since": "2026-11-30T07:30:23Z",
-    "created_at": "2026-11-30T07:30:23Z",
+    "contact_since": "2026-11-30T08:17:22Z",
+    "created_at": "2026-11-30T08:17:22Z",
     "handoff_active": 0,
     "handoff_reason": null,
     "id": 1,
     "last_away_sent_at": null,
-    "last_message_at": "2026-11-30T07:30:23Z",
+    "last_message_at": "2026-11-30T08:17:22Z",
     "last_message_preview": "And shipping to Bogota?",
     "mode": "draft",
     "opted_out": 0,
@@ -1473,7 +1473,7 @@ Example response `200`:
     {
       "agent_name": null,
       "author": "customer",
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "direction": "in",
       "error": null,
       "id": 1,
@@ -1485,7 +1485,7 @@ Example response `200`:
     {
       "agent_name": "Customer Service",
       "author": "agent",
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "direction": "out",
       "error": null,
       "id": 2,
@@ -1504,7 +1504,7 @@ Example response `200`:
   "stats": {
     "agent_replies": 0,
     "drafts_approved": 0,
-    "first_message": "2026-11-30T07:30:23Z"
+    "first_message": "2026-11-30T08:17:22Z"
   }
 }
 ```
@@ -1776,7 +1776,7 @@ Example response `200`:
     "agent_id": 1,
     "author": "agent",
     "chat_id": 1,
-    "created_at": "2026-11-30T07:30:23Z",
+    "created_at": "2026-11-30T08:17:22Z",
     "direction": "out",
     "error": null,
     "id": 2,
@@ -2468,7 +2468,7 @@ Members and pending invites.
 
 **Role:** viewer
 
-**Returns:** `members[]` {id, name, email, role, last_active_at}, `invites[]` {id, email, role, created_at}, `me` (your user id)
+**Returns:** `members[]` {id, name, email, role, last_active_at}, `invites[]` {id, email, role, created_at, expires_at, expired}, `me` (your user id), `email_ready` (invites are emailed), `invite_days` (how long a link works)
 
 Example request:
 
@@ -2480,16 +2480,22 @@ Example response `200`:
 
 ```json
 {
+  "email_ready": false,
+  "invite_days": 7,
   "invites": [
     {
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "email": "lee@example.com",
+      "expired": false,
+      "expires_at": "2026-12-07T08:17:22Z",
       "id": 2,
       "role": "supervisor"
     },
     {
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "email": "sam@example.com",
+      "expired": false,
+      "expires_at": "2026-12-07T08:17:22Z",
       "id": 1,
       "role": "supervisor"
     }
@@ -2499,7 +2505,7 @@ Example response `200`:
     {
       "email": "owner@example.com",
       "id": 1,
-      "last_active_at": "2026-11-30T07:30:23Z",
+      "last_active_at": "2026-11-30T08:17:22Z",
       "name": "Ana Owner",
       "role": "owner"
     }
@@ -2511,7 +2517,7 @@ Example response `200`:
 
 ### `POST /api/team/invites`
 
-Create invite links (no email is sent; share the link).
+Invite people. Each gets a one-time link that works for INVITE_EXPIRY_DAYS (7); it is emailed when Admin › Email is set up.
 
 **Role:** admin · **CSRF header:** required
 
@@ -2522,7 +2528,7 @@ Create invite links (no email is sent; share the link).
 | `emails` | string | yes | One or more addresses, comma or semicolon separated |
 | `role` | string | no | `admin` · `supervisor` (default) · `viewer` |
 
-**Returns:** `invites[]` {email, link} (201)
+**Returns:** `invites[]` {email, link, email_sent} (201). An address that already has an account gets `link: null` and `error` (one account belongs to one workspace).
 
 Example request:
 
@@ -2543,17 +2549,53 @@ Example response `201`:
   "invites": [
     {
       "email": "sam@example.com",
-      "link": "https://agents.example.com/register?invite=e6TGvPfGANwNMSPa_wz8PlZ5NTJaLAQv"
+      "email_sent": false,
+      "link": "https://agents.example.com/register?invite=a1-S_0bhYZ18HWjDPPsp8VY658fF9a2e"
     },
     {
       "email": "lee@example.com",
-      "link": "https://agents.example.com/register?invite=x_kAPfE3FruQMyjVLwD1Oys7XkvxEyzN"
+      "email_sent": false,
+      "link": "https://agents.example.com/register?invite=70T5xRxNoBrmHJLpPKZNoPWZl6_Ym9f_"
     }
   ]
 }
 ```
 
 **Errors:** `400` no valid email / invalid role
+
+---
+
+### `POST /api/team/invites/{iid}/resend`
+
+Send a pending invite again: a fresh link (the old one stops working) with a new expiry, emailed when email is set up.
+
+**Role:** admin · **CSRF header:** required
+
+**Path parameters**
+
+| Name | Type | Required | Description |
+|---|---|---|---|
+| `iid` | integer | yes | Invite id from `GET /api/team` |
+
+**Returns:** `{email, link, email_sent}`
+
+Example request:
+
+```http
+POST /api/team/invites/2/resend
+```
+
+Example response `200`:
+
+```json
+{
+  "email": "lee@example.com",
+  "email_sent": false,
+  "link": "https://agents.example.com/register?invite=nT0IWnNFUTlXO5EUMF4kYq-7n9RWJVva"
+}
+```
+
+**Errors:** `404` no such pending invite
 
 ---
 
@@ -2714,17 +2756,17 @@ Example response `200`:
   "entries": [
     {
       "action": "changed password",
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:23Z",
       "target": "",
       "user_name": "Ana Owner"
     },
     {
       "action": "changed user",
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:23Z",
       "target": "owner@example.com: nothing",
       "user_name": "Ana Owner"
     },
-    "… 21 more"
+    "… 22 more"
   ]
 }
 ```
@@ -2767,19 +2809,19 @@ Example response `200`:
   "chats": [
     {
       "agent_id": 1,
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "id": 1,
       "messages": [
         {
           "author": "customer",
-          "created_at": "2026-11-30T07:30:23Z",
+          "created_at": "2026-11-30T08:17:22Z",
           "direction": "in",
           "status": "received",
           "text": "Can I return sale items?"
         },
         {
           "author": "agent",
-          "created_at": "2026-11-30T07:30:23Z",
+          "created_at": "2026-11-30T08:17:22Z",
           "direction": "out",
           "status": "sent",
           "text": "Hi Maria! Sale items can be returned within 14 days for store credit."
@@ -2793,25 +2835,25 @@ Example response `200`:
   ],
   "contacts": [
     {
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "name": "Maria López",
       "opted_out": 0,
       "tags": "[\"Returning\"]",
       "wa_id": "573001119014"
     }
   ],
-  "exported_at": "2026-11-30T07:30:23Z",
+  "exported_at": "2026-11-30T08:17:23Z",
   "knowledge_files": [
     {
       "chunk_count": 1,
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "filename": "Returns FAQ",
       "kind": "qa",
       "status": "ready"
     },
     {
       "chunk_count": 1,
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "filename": "shipping.txt",
       "kind": "txt",
       "status": "ready"
@@ -2868,7 +2910,7 @@ Example response `200`:
   },
   "workspaces": [
     {
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "id": 1,
       "name": "Andes Coffee Co.",
       "numbers": 1,
@@ -3161,11 +3203,11 @@ Example response `200`:
 {
   "users": [
     {
-      "created_at": "2026-11-30T07:30:23Z",
+      "created_at": "2026-11-30T08:17:22Z",
       "email": "owner@example.com",
       "id": 1,
       "is_platform_admin": true,
-      "last_active_at": "2026-11-30T07:30:23Z",
+      "last_active_at": "2026-11-30T08:17:22Z",
       "name": "Ana Owner",
       "role": "owner",
       "verified": true,
@@ -3276,7 +3318,7 @@ Inbound events from Evolution API, a generic gateway or the sandbox. The URL (wi
 Example request:
 
 ```http
-POST /webhooks/sandbox/1/hTxymn5dXE15SCQCqTftMbHkDrNqQo-x
+POST /webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r
 Content-Type: application/json
 
 {

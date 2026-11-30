@@ -84,5 +84,24 @@ Button not working? Paste this into your browser:<br><span style="word-break:bre
     return subject, text, html
 
 
+def invite_email(inviter: str, workspace: str, role: str, link: str, days: int) -> tuple[str, str, str]:
+    """(subject, text, html) for a team invite."""
+    subject = f"{inviter} invited you to {workspace} on Agentry"
+    text = (f"Hi,\n\n{inviter} invited you to join {workspace} on Agentry as {role}.\n\n"
+            f"Accept the invite and create your account:\n\n{link}\n\n"
+            f"This link works for {days} days and only for this email address. If you weren't expecting it, ignore this email.\n")
+    html = f"""<!doctype html><html><body style="margin:0;background:#f6f6f4;font-family:Inter,Arial,sans-serif;color:#0e0f10">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border:1px solid #e6e6e3;border-radius:16px">
+<tr><td style="padding:32px">
+<p style="margin:0 0 16px;font-weight:700;font-size:20px">agentry</p>
+<p style="margin:0 0 24px;font-size:16px;line-height:1.5"><b>{_esc(inviter)}</b> invited you to join <b>{_esc(workspace)}</b> as {_esc(role)}.</p>
+<p style="margin:0 0 24px"><a href="{_esc(link)}" style="display:inline-block;background:#0e0f10;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">Accept the invite</a></p>
+<p style="margin:0;font-size:13px;color:#55585c;line-height:1.5">This link works for {days} days and only for this email address. If you weren't expecting it, you can ignore this email.<br>
+Button not working? Paste this into your browser:<br><span style="word-break:break-all">{_esc(link)}</span></p>
+</td></tr></table></td></tr></table></body></html>"""
+    return subject, text, html
+
+
 def _esc(s: str) -> str:
     return (s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")

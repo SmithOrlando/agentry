@@ -328,3 +328,36 @@ def test_cloud_api_and_gateways_are_platform_admin_only(app, client):
     assert r.status_code == 403
     r = client.post("/api/whatsapp/connections", json={"name": "G", "provider": "generic", "config": {"send_url": "https://gw.x/send"}})
     assert r.status_code == 201                      # the platform admin can
+
+
+# ------------------------------------------------------------------ team invites
+def test_invites_are_emailed_when_email_is_set_up(app, client, outbox):
+    r = client.post("/api/team/invites", json={"emails": "sam@x.co", "role": "supervisor"}).get_json()["invites"][0]
+    assert r["email_sent"] is False and r["link"]              # no SMTP yet: link only
+    client.put("/api/admin/settings/email", json={"host": "smtp.test", "from_email": "no-reply@x.co"})
+    r = client.post("/api/team/invites", json={"emails": "lee@x.co", "role": "viewer"}).get_json()["invites"][0]
+    assert r["email_sent"] is True
+    to, text = outbox[-1]
+    assert to == "lee@x.co" and "Acme" in text and r["link"] in text and "7 days" in text
+
+
+def test_existing_accounts_cant_be_invited(app, client):
+    Client(app).register(email="taken@x.co", workspace="Other")
+    r = client.post("/api/team/invites", json={"emails": "taken@x.co"}).get_json()["invites"][0]
+    assert r["link"] is None and "already has an agentry account" in r["error"].lower()
+
+
+def test_invites_expire_and_resend_gives_a_fresh_link(app, client):
+    from app.db import execute
+    link = client.post("/api/team/invites", json={"emails": "old@x.co"}).get_json()["invites"][0]["link"]
+    token = link.split("invite=")[1]
+    with app.app_context():
+        execute("UPDATE invites SET created_at = '2000-01-01T00:00:00Z' WHERE email = 'old@x.co'")
+    inv = client.get("/api/team").get_json()["invites"][0]
+    assert inv["expired"] is True
+    r = Client(app).c.post("/api/auth/register", json={"email": "old@x.co", "password": "password1", "invite_token": token})
+    assert r.status_code == 400 and r.get_json()["code"] == "invite_expired"
+    fresh = client.post(f"/api/team/invites/{inv['id']}/resend").get_json()["link"].split("invite=")[1]
+    assert fresh != token and client.get("/api/team").get_json()["invites"][0]["expired"] is False
+    r = Client(app).c.post("/api/auth/register", json={"email": "old@x.co", "password": "password1", "invite_token": fresh})
+    assert r.status_code == 200

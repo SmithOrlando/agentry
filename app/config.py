@@ -37,6 +37,8 @@ class Config:
     PLATFORM_ADMIN_EMAILS = [e.strip().lower() for e in os.environ.get("PLATFORM_ADMIN_EMAILS", "").split(",") if e.strip()]
     # How long an email verification link stays valid.
     VERIFY_TOKEN_HOURS = int(os.environ.get("VERIFY_TOKEN_HOURS", "48"))
+    # How long a team invite link works.
+    INVITE_EXPIRY_DAYS = int(os.environ.get("INVITE_EXPIRY_DAYS", "7"))
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE", False)

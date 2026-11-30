@@ -201,3 +201,12 @@
   shown to platform admins only, and the API refuses them (403) from anyone else.
 - Sign-up has a **Confirm password** field; a mismatch is shown as you type and blocks the form. The confirmation
   never leaves the browser.
+
+## 1.6.4 (2026-11-30)
+- **Team invites are emailed** once Admin › Email is set up ("Alex invited you to Acme on Agentry", with an
+  Accept button). The link is still shown, marked Emailed or Share the link.
+- **Invite links expire after 7 days** (`INVITE_EXPIRY_DAYS`). Pending invites show "Expires in N days" or
+  Expired, and **Resend** makes a fresh link (the old one stops working) and emails it again
+  (`POST /api/team/invites/<id>/resend`).
+- Inviting an address that already has an Agentry account is refused with a clear reason (one account belongs to
+  one workspace) instead of creating a link that could never be used.

@@ -298,6 +298,7 @@ Every backend call in the Vue code, the function it's made from, and the endpoin
 |---|---|---|
 | `load` | `GET /api/team` | [`GET /api/team`](API_BACKEND.md#get-api-team) |
 | `invite` | `POST /api/team/invites` | [`POST /api/team/invites`](API_BACKEND.md#post-api-team-invites) |
+| `resend` | `POST /api/team/invites/&lt;id&gt;/resend` | [`POST /api/team/invites/{iid}/resend`](API_BACKEND.md#post-api-team-invites-iid-resend) |
 | `setRole` | `PATCH /api/team/members/&lt;id&gt;` | [`PATCH /api/team/members/{uid}`](API_BACKEND.md#patch-api-team-members-uid) |
 | `removeMember` | `DELETE /api/team/members/&lt;id&gt;` | [`DELETE /api/team/members/{uid}`](API_BACKEND.md#delete-api-team-members-uid) |
 | `revoke` | `DELETE /api/team/invites/&lt;id&gt;` | [`DELETE /api/team/invites/{iid}`](API_BACKEND.md#delete-api-team-invites-iid) |
