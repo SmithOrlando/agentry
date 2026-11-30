@@ -1,10 +1,10 @@
 <template>
   <div class="savebar" :class="{ show: dirty && (platform || can('admin')) }">
     <div>
-      <span class="savebar-msg"><span class="dot"></span>You have unsaved changes</span>
+      <span class="savebar-msg"><span class="dot"></span>{{ t("You have unsaved changes") }}</span>
       <div class="savebar-btns">
-        <button class="btn out" type="button" :disabled="saving" @click="$emit('discard')">Discard</button>
-        <button class="btn pri" type="button" :disabled="saving" @click="$emit('save')">{{ saving ? "Saving…" : "Save changes" }}</button>
+        <button class="btn out" type="button" :disabled="saving" @click="$emit('discard')">{{ t("Discard") }}</button>
+        <button class="btn pri" type="button" :disabled="saving" @click="$emit('save')">{{ saving ? t("Saving…") : t("Save changes") }}</button>
       </div>
     </div>
   </div>

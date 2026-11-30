@@ -1,47 +1,54 @@
 <template>
   <template v-if="ready">
-    <SettingsGroup title="Workspace">
-      <SettingsRow title="Workspace name" desc="Used in agent instructions as {business}.">
-        <input v-model="form.name" class="input w280" aria-label="Workspace name" :disabled="!admin">
+    <SettingsGroup :title="t('Workspace')">
+      <SettingsRow :title="t('Workspace name')" :desc="t('Used in agent instructions as {business}.')">
+        <input v-model="form.name" class="input w280" :aria-label="t('Workspace name')" :disabled="!admin">
       </SettingsRow>
-      <SettingsRow title="Default language" desc="Agents fall back to this when they can’t detect the customer’s.">
-        <select v-model="form.default_language" class="select w260" aria-label="Default language" :disabled="!admin">
+      <SettingsRow :title="t('Default language')" :desc="t('Agents fall back to this when they can’t detect the customer’s.')">
+        <select v-model="form.default_language" class="select w260" :aria-label="t('Default language')" :disabled="!admin">
           <option v-for="l in LANGS" :key="l">{{ l }}</option></select>
       </SettingsRow>
-      <SettingsRow title="Time zone" desc="IANA name, used for business hours (e.g. America/Bogota, Asia/Shanghai).">
-        <input v-model="form.timezone" class="input w260" list="tzs" aria-label="Time zone" :disabled="!admin">
+      <SettingsRow :title="t('Time zone')" :desc="t('IANA name, used for business hours (e.g. America/Bogota, Asia/Shanghai).')">
+        <input v-model="form.timezone" class="input w260" list="tzs" :aria-label="t('Time zone')" :disabled="!admin">
         <datalist id="tzs"><option v-for="z in ZONES" :key="z">{{ z }}</option></datalist>
       </SettingsRow>
     </SettingsGroup>
 
-    <SettingsGroup title="Business hours" desc="Chats with “Business hours only” get the away message outside these times.">
+    <SettingsGroup :title="t('Business hours')" :desc="t('Chats with “Business hours only” get the away message outside these times.')">
       <div v-for="[key, label] in DAYS" :key="key" class="srow day-row">
-        <div class="lbl" style="flex:0 0 120px"><b>{{ label }}</b></div>
+        <div class="lbl" style="flex:0 0 120px"><b>{{ t(label) }}</b></div>
         <div class="day-ctl">
-          <ToggleSwitch :model-value="!!form.business_hours[key]" :label="`${label} open`" :disabled="!admin"
+          <ToggleSwitch :model-value="!!form.business_hours[key]" :label="t('{day} open', { day: t(label) })" :disabled="!admin"
                         @update:model-value="(v) => (form.business_hours[key] = v ? ['09:00', '18:00'] : null)" />
           <template v-if="form.business_hours[key]">
-            <input v-model="form.business_hours[key][0]" class="input w120" type="time" :aria-label="`${label} opens`" :disabled="!admin"> –
-            <input v-model="form.business_hours[key][1]" class="input w120" type="time" :aria-label="`${label} closes`" :disabled="!admin">
+            <input v-model="form.business_hours[key][0]" class="input w120" type="time" :aria-label="t('{day} opens', { day: t(label) })" :disabled="!admin"> –
+            <input v-model="form.business_hours[key][1]" class="input w120" type="time" :aria-label="t('{day} closes', { day: t(label) })" :disabled="!admin">
           </template>
-          <span v-else class="muted">Closed</span>
+          <span v-else class="muted">{{ t("Closed") }}</span>
         </div>
       </div>
-      <SettingsRow title="Away message" stack>
-        <textarea v-model="form.away_message" class="textarea" rows="3" aria-label="Away message" :disabled="!admin"></textarea>
+      <SettingsRow :title="t('Away message')" stack>
+        <textarea v-model="form.away_message" class="textarea" rows="3" :aria-label="t('Away message')" :disabled="!admin"></textarea>
       </SettingsRow>
     </SettingsGroup>
 
-    <SettingsGroup title="Appearance" desc="Stored in this browser.">
-      <SettingsRow title="Theme">
-        <SegControl v-model="theme" label="Theme" style="width:300px"
-                    :options="[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]" />
+    <SettingsGroup :title="t('Your preferences')" :desc="t('Only for you. Your teammates pick their own.')">
+      <SettingsRow :title="t('Language')" :desc="t('Menus, messages and emails Agentry sends you.')">
+        <select class="select w260" :value="i18n.locale" :aria-label="t('Language')" @change="pickLanguage($event.target.value)">
+          <option v-for="l in LANGUAGES" :key="l.code" :value="l.code">{{ l.name }}</option></select>
       </SettingsRow>
     </SettingsGroup>
 
-    <SettingsGroup v-if="can('owner')" title="Danger zone">
-      <SettingsRow title="Delete workspace" desc="Removes all agents, chats, files and connected numbers. This can’t be undone.">
-        <button class="btn danger" type="button" @click="deleteWorkspace">Delete workspace</button>
+    <SettingsGroup :title="t('Appearance')" :desc="t('Stored in this browser.')">
+      <SettingsRow :title="t('Theme')">
+        <SegControl v-model="theme" :label="t('Theme')" style="width:300px"
+                    :options="[{ value: 'system', label: t('System') }, { value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }]" />
+      </SettingsRow>
+    </SettingsGroup>
+
+    <SettingsGroup v-if="can('owner')" :title="t('Danger zone')">
+      <SettingsRow :title="t('Delete workspace')" :desc="t('Removes all agents, chats, files and connected numbers. This can’t be undone.')">
+        <button class="btn danger" type="button" @click="deleteWorkspace">{{ t("Delete workspace") }}</button>
       </SettingsRow>
     </SettingsGroup>
   </template>
@@ -58,11 +65,13 @@ import SettingsRow from "../../components/SettingsRow.vue";
 import ToggleSwitch from "../../components/ToggleSwitch.vue";
 import { useSettingsForm } from "../../composables/useSettingsForm.js";
 import { del, get, patch } from "../../api.js";
-import { can, loadSession } from "../../session.js";
-import { applyTheme, fail, savedTheme } from "../../utils.js";
+import { LANGUAGES, i18n, t } from "../../i18n.js";
+import { can, loadSession, setLanguage } from "../../session.js";
+import { applyTheme, fail, savedTheme, toast } from "../../utils.js";
 
 const DAYS = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"], ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]];
-const LANGS = ["English", "Español", "Português", "中文", "Français"];
+// Agents' fallback reply language (what they answer customers in), not the interface language.
+const LANGS = ["English", "Español", "Português", "中文", "Français", "Русский", "Română"];
 const ZONES = ["UTC", "America/Bogota", "America/Mexico_City", "America/Sao_Paulo", "Asia/Shanghai", "Europe/London", "Europe/Madrid"];
 const router = useRouter();
 const admin = computed(() => can("admin"));
@@ -74,8 +83,12 @@ const { form, dirty, saving, save, discard, ready } = useSettingsForm(
   async (f) => { await patch("/settings/general", f); await loadSession(); },  // refresh the sidebar's workspace name
 );
 
+async function pickLanguage(code) {
+  try { await setLanguage(code); toast("Language saved"); } catch (e) { fail(e); }
+}
+
 async function deleteWorkspace() {
-  const c = prompt("This deletes everything. Type DELETE to confirm.");
+  const c = prompt(t("This deletes everything. Type DELETE to confirm."));
   if (c !== "DELETE") return;
   try { await del("/settings/workspace", { confirm: c }); await loadSession(); router.push({ name: "login" }); } catch (e) { fail(e); }
 }

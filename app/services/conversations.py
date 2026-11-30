@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 
 from flask import current_app
 
+from .. import i18n
 from ..db import execute, get_db, insert, jdump, jload, query, query_one, update, utcnow
 from ..llm import router
 from ..llm.providers import LLMError
@@ -81,8 +82,17 @@ def add_message(chat_id, direction, author, text, status, **extra) -> int:
     return mid
 
 
-def _note(chat_id, text):
-    add_message(chat_id, "system", "system", text, "note")
+def _note(chat_id, note):
+    """A system line in the chat. `note` is i18n.msg(...) (or plain English): readers see it in their language."""
+    m = i18n.msg(note) if isinstance(note, str) else note
+    add_message(chat_id, "system", "system", i18n.render(m, "en"), "note", i18n=i18n.dumps(m))
+
+
+def _set_handoff(chat_id, reason):
+    """Mark the chat "Needs you" with a translatable reason (English copy kept in handoff_reason)."""
+    m = i18n.msg(reason) if isinstance(reason, str) else reason
+    update("chats", chat_id, {"handoff_active": 1, "handoff_reason": i18n.render(m, "en")[:200],
+                              "handoff_i18n": i18n.dumps(m)})
 
 
 def _in_business_hours(ws: dict) -> bool:
@@ -168,7 +178,7 @@ def _respond(chat_id: int, inbound_id: int, job_id: int | None, state: dict) -> 
     if text.upper() in {k.upper() for k in wa["optout_keywords"]}:
         update("contacts", contact["id"], {"opted_out": 1})
         update("chats", chat_id, {"mode": "off"})
-        _note(chat_id, "Customer opted out — agents will not message this contact again")
+        _note(chat_id, "Customer opted out. Agents won’t message this contact again.")
         return
     if contact["opted_out"]:
         return
@@ -195,10 +205,10 @@ def _respond(chat_id: int, inbound_id: int, job_id: int | None, state: dict) -> 
         _model_failed(chat_id, inbound_id, job_id, str(exc), state)
         return
     if agents_svc.HANDOFF_TOKEN in reply:
-        _handoff(chat_id, f"{agent['name']} couldn't answer and handed this chat to you")
+        _handoff(chat_id, i18n.msg("{agent} couldn’t answer and handed this chat to you", agent=agent["name"]))
         return
     if _PROMISES_A_PERSON.search(reply):
-        _handoff(chat_id, f"{agent['name']} needs a teammate to answer this")
+        _handoff(chat_id, i18n.msg("{agent} needs a teammate to answer this", agent=agent["name"]))
         return
     if defaults["sign_replies"]:
         reply = f"{reply}\n— {agent['name']}"
@@ -236,8 +246,9 @@ def _generate(ws_id, agent, chat_id, text):
 
 def _handoff(chat_id, reason):
     """Move the chat to "Needs you". Nothing is sent to the customer."""
-    update("chats", chat_id, {"handoff_active": 1, "handoff_reason": reason[:200]})
-    _note(chat_id, f"Needs you: {reason}. Nothing was sent to the customer.")
+    _set_handoff(chat_id, reason)
+    m = i18n.msg(reason) if isinstance(reason, str) else reason
+    _note(chat_id, i18n.msg("Needs you: {reason}. Nothing was sent to the customer.", reason=m))
 
 
 # ------------------------------------------------------------------ retry engine
@@ -261,15 +272,17 @@ def _model_failed(chat_id: int, inbound_id: int, job_id: int | None, error: str,
         state["rescheduled"] = True
         if failures == 1:
             total = sum(schedule)
-            span = f"{round(total / 60)} minutes" if total >= 90 else f"{total} seconds"
-            _note(chat_id, f"The AI model didn't answer. Retrying {len(schedule)} more times over the next {span}; "
-                           "nothing has been sent to the customer.")
+            span = i18n.plural(round(total / 60), "{n} minutes") if total >= 90 else i18n.plural(total, "{n} seconds")
+            _note(chat_id, i18n.msg("The AI model didn’t answer. Retrying {times} over the next {span}; nothing has "
+                                    "been sent to the customer.", times=i18n.plural(len(schedule), "{n} more times"),
+                                    span=span))
         return
     if job:
         update("reply_jobs", job["id"], {"attempts": failures, "status": "failed", "last_error": error[:500],
                                          "updated_at": utcnow()})
     hint = "Check Settings › Models & API keys" if not router.is_transient(error) else "The provider may be down"
-    _handoff(chat_id, f"the AI model couldn't be reached after {failures} tries. {hint}")
+    _handoff(chat_id, i18n.msg("the AI model couldn’t be reached after {tries}. {hint}",
+                               tries=i18n.plural(failures, "{n} tries"), hint=i18n.msg(hint)))
 
 
 def run_due_retries() -> int:
@@ -339,20 +352,20 @@ def discard_draft(workspace_id: int, message_id: int) -> None:
 def send_human(workspace_id: int, chat_id: int, user_id: int, text: str) -> int:
     chat, conn = _chat_conn(workspace_id, chat_id)
     if not chat["handoff_active"]:
-        update("chats", chat_id, {"handoff_active": 1, "handoff_reason": "A teammate is handling this chat"})
-        _note(chat_id, "A teammate took over — the agent is paused")
+        _set_handoff(chat_id, "A teammate is handling this chat")
+        _note(chat_id, "A teammate took over. The agent is paused.")
     return _send(conn, chat, text.strip(), user_id=user_id, author="human")
 
 
 def take_over(workspace_id: int, chat_id: int) -> None:
     _chat_conn(workspace_id, chat_id)
-    update("chats", chat_id, {"handoff_active": 1, "handoff_reason": "A teammate is handling this chat"})
-    _note(chat_id, "A teammate took over — the agent is paused")
+    _set_handoff(chat_id, "A teammate is handling this chat")
+    _note(chat_id, "A teammate took over. The agent is paused.")
 
 
 def resume_agent(workspace_id: int, chat_id: int) -> None:
     _chat_conn(workspace_id, chat_id)
-    update("chats", chat_id, {"handoff_active": 0, "handoff_reason": None})
+    update("chats", chat_id, {"handoff_active": 0, "handoff_reason": None, "handoff_i18n": None})
     _note(chat_id, "Agent resumed")
 
 
@@ -373,7 +386,7 @@ def ask_agent(workspace_id: int, chat_id: int) -> int | None:
         _note(chat_id, "The agent could not write a draft (model error). Check Settings › Models & API keys.")
         return None
     if agents_svc.HANDOFF_TOKEN in reply:
-        _note(chat_id, f"{agent['name']} couldn't answer this from what it knows.")
+        _note(chat_id, i18n.msg("{agent} couldn’t answer this from what it knows.", agent=agent["name"]))
         return None
     return add_message(chat_id, "out", "agent", reply, "draft", agent_id=agent["id"], sources=sources)
 

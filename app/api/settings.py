@@ -171,7 +171,8 @@ def _send_invite(email: str, role: str, token: str) -> bool:
         return False
     ws_row = query_one("SELECT name FROM workspaces WHERE id = ?", [ws()])
     link = f"{current_app.config['FRONTEND_URL']}/register?invite={token}"
-    subject, text, html = mailer.invite_email(g.user["name"], ws_row["name"], role, link, current_app.config["INVITE_EXPIRY_DAYS"])
+    subject, text, html = mailer.invite_email(g.user["name"], ws_row["name"], role, link, current_app.config["INVITE_EXPIRY_DAYS"],
+                                               g.user.get("language") or "en")
     try:
         mailer.send(email, subject, text, html)
         return True

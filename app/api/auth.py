@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from flask import current_app, g, jsonify, session
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
+from .. import i18n
 from ..db import insert, jdump, query_one, update, utcnow
 from ..security import check_password, csrf_token, hash_password, login_required
 from ..services import mailer, platform
@@ -28,7 +29,8 @@ def send_verification(user: dict) -> bool:
     token = _serializer().dumps({"uid": user["id"], "email": user["email"]})
     link = f"{current_app.config['FRONTEND_URL']}/verify?token={token}"
     hours = current_app.config["VERIFY_TOKEN_HOURS"]
-    subject, text, html = mailer.verification_email(user["name"], link, hours)
+    lang = user.get("language") or (query_one("SELECT language FROM users WHERE id = ?", [user["id"]]) or {}).get("language")
+    subject, text, html = mailer.verification_email(user["name"], link, hours, i18n.normalize(lang) or "en")
     update("users", user["id"], {"verification_sent_at": utcnow()})
     try:
         mailer.send(user["email"], subject, text, html)
@@ -72,6 +74,7 @@ def register():
     email = (d.get("email") or "").strip().lower()
     password = d.get("password") or ""
     name = (d.get("name") or "").strip()[:80] or email.split("@")[0]
+    language = i18n.normalize(d.get("language")) or i18n.current_lang()
     if "@" not in email or "." not in email.split("@")[-1] or len(password) < 8:
         return err("Enter a valid email and a password of at least 8 characters")
     if query_one("SELECT id FROM users WHERE email = ?", [email]):
@@ -89,7 +92,7 @@ def register():
         # The invite was made out to this address by a workspace admin, so it counts as verified.
         uid = insert("users", {"workspace_id": inv["workspace_id"], "email": email, "name": name,
                                "password_hash": hash_password(password), "role": inv["role"],
-                               "created_at": now, "email_verified_at": now})
+                               "created_at": now, "email_verified_at": now, "language": language})
         update("invites", inv["id"], {"accepted_at": now})
         audit(inv["workspace_id"], uid, "joined workspace", email)
     else:
@@ -100,7 +103,7 @@ def register():
         uid = insert("users", {"workspace_id": wsid, "email": email, "name": name,
                                "password_hash": hash_password(password), "role": "owner", "created_at": now,
                                "email_verified_at": None if verify else now,
-                               "is_platform_admin": 1 if first_user else 0})
+                               "is_platform_admin": 1 if first_user else 0, "language": language})
         audit(wsid, uid, "created workspace")
         if verify:
             sent = send_verification(query_one("SELECT id, email, name FROM users WHERE id = ?", [uid]))
@@ -175,6 +178,17 @@ def change_password():
     update("users", user["id"], {"password_hash": hash_password(d["new"])})
     audit(g.workspace_id, user["id"], "changed password")
     return jsonify(ok=True)
+
+
+@bp.patch("/me/language")
+@login_required
+def me_language():
+    """Each person's own interface language (also used for the emails Agentry sends them)."""
+    lang = i18n.normalize(body().get("language"))
+    if not lang:
+        return err("Choose English, Français, 简体中文, Русский or Română.")
+    update("users", g.user["id"], {"language": lang})
+    return jsonify(ok=True, language=lang)
 
 
 @bp.get("/me")

@@ -1,5 +1,6 @@
 from flask import g, jsonify
 
+from ..i18n import tr
 from ..db import execute, insert, jdump, jload, query, query_one, utcnow
 from ..llm import router
 from ..llm.providers import LLMError
@@ -78,7 +79,7 @@ def pg_send(sid):
     try:
         result = router.generate(ws(), agent, messages)
     except LLMError as exc:
-        return err(f"The model could not answer: {exc}", 424)
+        return err(tr("The model could not answer: {error}", error=exc), 424)
     meta = {"model": "Platform default" if result.provider == "platform" else f"{result.provider} · {result.model}",
             "agent": agent["name"] if agent else None}
     mid = insert("playground_messages", {"session_id": sid, "role": "assistant", "text": result.text,

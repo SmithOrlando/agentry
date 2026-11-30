@@ -1,29 +1,29 @@
 <template>
   <template v-if="ready">
-    <SettingsGroup title="New workspaces" desc="Applies to workspaces created from now on. Existing workspaces keep their agents.">
-      <SettingsRow title="Default agent" desc="Answers chats on a new workspace’s numbers until they choose another.">
-        <select v-model="form.default_agent" class="select" style="width:260px" aria-label="Default agent">
+    <SettingsGroup :title="t('New workspaces')" :desc="t('Applies to workspaces created from now on. Existing workspaces keep their agents.')">
+      <SettingsRow :title="t('Default agent')" :desc="t('Answers chats on a new workspace’s numbers until they choose another.')">
+        <select v-model="form.default_agent" class="select" style="width:260px" :aria-label="t('Default agent')">
           <option v-for="a in named" :key="a.name" :value="a.name">{{ a.name }}</option>
         </select>
       </SettingsRow>
-      <SettingsRow title="Default reply mode" desc="Draft first lets people review replies before anything is sent.">
-        <SegControl v-model="form.default_mode" label="Default reply mode" style="width:300px"
-                    :options="[{ value: 'auto', label: 'Auto' }, { value: 'draft', label: 'Draft first' }, { value: 'off', label: 'Off' }]" />
+      <SettingsRow :title="t('Default reply mode')" :desc="t('Draft first lets people review replies before anything is sent.')">
+        <SegControl v-model="form.default_mode" :label="t('Default reply mode')" style="width:300px"
+                    :options="[{ value: 'auto', label: t('Auto') }, { value: 'draft', label: t('Draft first') }, { value: 'off', label: t('Off') }]" />
       </SettingsRow>
     </SettingsGroup>
 
-    <SettingsGroup title="Starter agents" desc="Each new workspace gets a copy of these. They also appear as templates in Settings › Agents. Use {business} for the workspace’s name.">
-      <template #action><button class="btn out" type="button" @click="add"><AppIcon name="plus" size="18" />Add agent</button></template>
+    <SettingsGroup :title="t('Starter agents')" :desc="t('Each new workspace gets a copy of these. They also appear as templates in Settings › Agents. Use {business} for the workspace’s name.')">
+      <template #action><button class="btn out" type="button" @click="add"><AppIcon name="plus" size="18" />{{ t("Add agent") }}</button></template>
       <div v-for="(a, i) in form.starters" :key="i" class="starter">
         <div class="ad-row">
-          <input v-model="a.color" type="color" class="swatch" :aria-label="`Colour for ${a.name || 'agent'}`">
-          <input v-model="a.name" class="input" style="flex:1 1 180px" placeholder="Agent name" :aria-label="`Name of agent ${i + 1}`">
-          <input v-model="a.description" class="input" style="flex:2 1 220px" placeholder="What it handles" :aria-label="`Description of agent ${i + 1}`">
-          <button class="btn icon" type="button" :aria-label="`Remove ${a.name || 'agent'}`" :disabled="form.starters.length < 2" @click="remove(i)"><AppIcon name="trash" size="18" /></button>
+          <input v-model="a.color" type="color" class="swatch" :aria-label="t('Colour for {name}', { name: a.name || 'agent' })">
+          <input v-model="a.name" class="input" style="flex:1 1 180px" :placeholder="t('Agent name')" :aria-label="t('Name of agent {name}', { name: i + 1 })">
+          <input v-model="a.description" class="input" style="flex:2 1 220px" :placeholder="t('What it handles')" :aria-label="t('Description of agent {name}', { name: i + 1 })">
+          <button class="btn icon" type="button" :aria-label="t('Remove {name}', { name: a.name || 'agent' })" :disabled="form.starters.length < 2" @click="remove(i)"><AppIcon name="trash" size="18" /></button>
         </div>
-        <textarea v-model="a.instructions" class="textarea" rows="3" :aria-label="`Instructions for ${a.name || 'agent'}`"
-                  placeholder="You are the … agent for {business}."></textarea>
-        <span v-if="form.default_agent === a.name && a.name" class="chip info" style="align-self:flex-start">Default agent</span>
+        <textarea v-model="a.instructions" class="textarea" rows="3" :aria-label="t('Instructions for {name}', { name: a.name || 'agent' })"
+                  :placeholder="t('You are the … agent for {business}.')"></textarea>
+        <span v-if="form.default_agent === a.name && a.name" class="chip info" style="align-self:flex-start">{{ t("Default agent") }}</span>
       </div>
     </SettingsGroup>
   </template>

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { setUnauthorizedHandler } from "./api.js";
+import { t } from "./i18n.js";
 import { loadSession, session } from "./session.js";
 
 const routes = [
@@ -60,7 +61,7 @@ router.beforeEach(async (to) => {
 });
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} · Agentry` : "Agentry";
+  document.title = to.meta.title ? `${t(to.meta.title)} · Agentry` : "Agentry";
 });
 
 // Any API call that comes back 401 (session expired) sends the user to the login page.

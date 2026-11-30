@@ -1,36 +1,36 @@
 <template>
   <template v-if="ready">
-    <SettingsGroup title="Platform default model" desc="Workspaces use this until they add their own API key in Settings › Models. Its provider, model and key are never shown to them.">
-      <SettingsRow title="Provider">
-        <select v-model="form.provider" class="select" style="width:260px" aria-label="Provider">
-          <option value="">None (every workspace brings its own key)</option>
+    <SettingsGroup :title="t('Platform default model')" :desc="t('Workspaces use this until they add their own API key in Settings › Models. Its provider, model and key are never shown to them.')">
+      <SettingsRow :title="t('Provider')">
+        <select v-model="form.provider" class="select" style="width:260px" :aria-label="t('Provider')">
+          <option value="">{{ t("None (every workspace brings its own key)") }}</option>
           <option v-for="p in PROVIDERS" :key="p.id" :value="p.id">{{ p.label }}</option>
         </select>
       </SettingsRow>
       <template v-if="form.provider">
-        <SettingsRow title="API key" :desc="form.api_key_set ? 'A key is saved. Type a new one to replace it.' : 'Stored encrypted. Never shown again after saving.'">
+        <SettingsRow :title="t('API key')" :desc="form.api_key_set ? t('A key is saved. Type a new one to replace it.') : t('Stored encrypted. Never shown again after saving.')">
           <div class="ad-row">
             <input v-model="form.api_key" class="input" type="password" autocomplete="off" style="width:260px"
-                   :placeholder="form.api_key_set ? '•••••••• saved' : 'Paste the key'" aria-label="API key">
-            <button v-if="form.api_key_set" class="btn out" type="button" @click="clearKey">Remove</button>
+                   :placeholder="form.api_key_set ? t('•••••••• saved') : t('Paste the key')" :aria-label="t('API key')">
+            <button v-if="form.api_key_set" class="btn out" type="button" @click="clearKey">{{ t("Remove") }}</button>
           </div>
         </SettingsRow>
-        <SettingsRow v-if="form.provider === 'openai_compatible'" title="Base URL" desc="For OpenRouter, Ollama, vLLM or any OpenAI-style endpoint.">
-          <input v-model="form.base_url" class="input" type="url" style="width:300px" placeholder="https://openrouter.ai/api/v1" aria-label="Base URL">
+        <SettingsRow v-if="form.provider === 'openai_compatible'" :title="t('Base URL')" :desc="t('For OpenRouter, Ollama, vLLM or any OpenAI-style endpoint.')">
+          <input v-model="form.base_url" class="input" type="url" style="width:300px" :placeholder="t('https://openrouter.ai/api/v1')" :aria-label="t('Base URL')">
         </SettingsRow>
-        <SettingsRow title="Model" desc="Test the key to choose from the models it can use, or type a model name.">
+        <SettingsRow :title="t('Model')" :desc="t('Test the key to choose from the models it can use, or type a model name.')">
           <div class="ad-col">
             <div class="ad-row">
-              <input v-model="form.model" class="input" list="admin-models" style="width:260px" :placeholder="STARTER[form.provider] || 'model name'" aria-label="Model">
-              <button class="btn out" type="button" :disabled="testing" @click="test">{{ testing ? "Testing…" : "Test key" }}</button>
+              <input v-model="form.model" class="input" list="admin-models" style="width:260px" :placeholder="STARTER[form.provider] || t('model name')" :aria-label="t('Model')">
+              <button class="btn out" type="button" :disabled="testing" @click="test">{{ testing ? t("Testing…") : t("Test key") }}</button>
             </div>
             <datalist id="admin-models"><option v-for="m in models" :key="m" :value="m" /></datalist>
-            <span v-if="models.length" class="hint">{{ models.length }} models available with this key.</span>
+            <span v-if="models.length" class="hint">{{ tn(models.length, "{n} models available with this key.") }}</span>
           </div>
         </SettingsRow>
       </template>
     </SettingsGroup>
-    <p class="note"><AppIcon name="shield" size="18" /><span>Every reply that uses this model is billed to this key. Workspaces with their own key fall back to it only if they turn on “Fall back to the platform model”.</span></p>
+    <p class="note"><AppIcon name="shield" size="18" /><span>{{ t("Every reply that uses this model is billed to this key. Workspaces with their own key fall back to it only if they turn on “Fall back to the platform model”.") }}</span></p>
   </template>
   <SaveBar platform :dirty="dirty" :saving="saving" @save="save" @discard="discard" />
 </template>

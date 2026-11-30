@@ -210,3 +210,22 @@
   (`POST /api/team/invites/<id>/resend`).
 - Inviting an address that already has an Agentry account is refused with a clear reason (one account belongs to
   one workspace) instead of creating a link that could never be used.
+
+## 1.7.0 (2026-11-30): languages
+- **Five languages: English, Français, 简体中文, Русский, Română.** Each person picks their own in
+  **Settings › General › Your preferences**. It's saved on their account, so it follows them across devices;
+  teammates keep theirs. Before signing in, the browser's language is used, and the sign-in page has a switcher.
+- The whole interface is translated, Admin pages included, with dates and plurals in each language's form
+  ("3 дня", "20 de zile").
+- **The server speaks the reader's language too:** error messages, inbox notes ("Needs you: …", retry notices)
+  and "Needs you" reasons. Notes are stored as translatable messages, so two teammates reading the same chat
+  each see their own language. New: migration `005_languages.sql` (`users.language`, `messages.i18n`,
+  `chats.handoff_i18n`), `PATCH /api/me/language`, `language` on sign-up, the `X-Lang` header.
+- **Emails:** the confirmation email uses the new person's language, and team invites use the inviter's.
+- Agents' replies to WhatsApp customers are unchanged: they still follow the customer's language.
+- Chinese and Russian text uses system fonts (PingFang SC, Microsoft YaHei, Noto Sans SC) where Inter has no glyphs.
+- `frontend/scripts/i18n_check.py` and `scripts/i18n_backend_keys.py` list phrases a language is missing;
+  both run in `make test`. 16 new tests (87 total).
+- 163.com and other strict mail providers: Admin › Users shows when the last confirmation link was sent, and the
+  "check your email" screen points to the spam folder and, after two resends, suggests asking an admin.
+

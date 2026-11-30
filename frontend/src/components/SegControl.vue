@@ -1,8 +1,8 @@
 <template>
-  <div class="seg" :role="tabs ? 'tablist' : 'radiogroup'" :aria-label="label">
+  <div class="seg" :role="tabs ? 'tablist' : 'radiogroup'" :aria-label="label && t(label)">
     <button v-for="o in options" :key="o.value" type="button" :role="tabs ? 'tab' : 'radio'" :disabled="disabled"
             :aria-checked="String(o.value === modelValue)" :aria-selected="tabs ? String(o.value === modelValue) : undefined"
-            @click="$emit('update:modelValue', o.value)">{{ o.label }}</button>
+            @click="$emit('update:modelValue', o.value)">{{ t(o.label) }}</button>
   </div>
 </template>
 

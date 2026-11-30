@@ -77,7 +77,7 @@ def load_user():
     g.user = None
     uid = session.get("uid")
     if uid:
-        user = query_one("SELECT id, workspace_id, email, name, role, is_platform_admin, email_verified_at "
+        user = query_one("SELECT id, workspace_id, email, name, role, is_platform_admin, email_verified_at, language "
                          "FROM users WHERE id = ?", [uid])
         if user:
             user["is_platform_admin"] = bool(user["is_platform_admin"]) or \

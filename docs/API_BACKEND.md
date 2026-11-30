@@ -11,6 +11,7 @@ Machine-readable version: [`openapi.json`](openapi.json) (OpenAPI 3.0: open it i
 | Base URL | Same origin as the web app: `https://<your domain>` in production (nginx forwards `/api` and `/webhooks` to Flask); `http://localhost:5173` in development (Vite proxy → Flask on :5001) |
 | Format | JSON request and response bodies (`Content-Type: application/json`), except file upload (multipart) and the Meta verification (text) |
 | Authentication | Session cookie set by `POST /api/auth/login` or `/register` (HttpOnly, SameSite=Lax, 14 days) |
+| Language | Send `X-Lang: en\|fr\|zh\|ru\|ro` (the web app always does). Error messages, inbox notes and "Needs you" reasons come back in that language; without it, the user's saved language, then `Accept-Language`. Machine codes (`csrf_failed`, `email_unverified`…) never change |
 | CSRF | Every non-GET `/api` request except login/register must send header `X-CSRF-Token: <csrf from GET /api/me>`. Missing/wrong → `400 {"error":"csrf_failed"}` |
 | Roles | `viewer` < `supervisor` < `admin` < `owner`. Each endpoint lists the minimum. Too low → `403 {"error":"forbidden","required_role":"…"}` |
 | Not signed in | `401 {"error":"not_authenticated"}` |
@@ -31,7 +32,7 @@ curl -b jar -H "X-CSRF-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"
 
 ## Endpoints
 
-- **Auth**: [`POST /api/auth/register`](#post-api-auth-register) · [`POST /api/auth/login`](#post-api-auth-login) · [`POST /api/auth/verify`](#post-api-auth-verify) · [`POST /api/auth/resend`](#post-api-auth-resend) · [`POST /api/auth/logout`](#post-api-auth-logout) · [`POST /api/auth/password`](#post-api-auth-password) · [`GET /api/me`](#get-api-me)
+- **Auth**: [`POST /api/auth/register`](#post-api-auth-register) · [`POST /api/auth/login`](#post-api-auth-login) · [`POST /api/auth/verify`](#post-api-auth-verify) · [`POST /api/auth/resend`](#post-api-auth-resend) · [`POST /api/auth/logout`](#post-api-auth-logout) · [`POST /api/auth/password`](#post-api-auth-password) · [`GET /api/me`](#get-api-me) · [`PATCH /api/me/language`](#patch-api-me-language)
 - **Playground**: [`GET /api/playground/sessions`](#get-api-playground-sessions) · [`POST /api/playground/sessions`](#post-api-playground-sessions) · [`GET /api/playground/sessions/{sid}`](#get-api-playground-sessions-sid) · [`DELETE /api/playground/sessions/{sid}`](#delete-api-playground-sessions-sid) · [`POST /api/playground/sessions/{sid}/messages`](#post-api-playground-sessions-sid-messages)
 - **Agents**: [`GET /api/agents`](#get-api-agents) · [`POST /api/agents`](#post-api-agents) · [`PATCH /api/agents/{aid}`](#patch-api-agents-aid) · [`DELETE /api/agents/{aid}`](#delete-api-agents-aid)
 - **Knowledge**: [`GET /api/knowledge/files`](#get-api-knowledge-files) · [`POST /api/knowledge/files`](#post-api-knowledge-files) · [`POST /api/knowledge/text`](#post-api-knowledge-text) · [`POST /api/knowledge/url`](#post-api-knowledge-url) · [`PATCH /api/knowledge/files/{fid}`](#patch-api-knowledge-files-fid) · [`POST /api/knowledge/files/{fid}/reindex`](#post-api-knowledge-files-fid-reindex) · [`DELETE /api/knowledge/files/{fid}`](#delete-api-knowledge-files-fid)
@@ -61,6 +62,7 @@ Create a workspace and its owner (or join a workspace with an invite).
 | `name` | string | no | Display name (defaults to the part of the email before @) |
 | `workspace` | string | no | Business name for the new workspace (ignored with an invite) |
 | `invite_token` | string | no | Token from an invite link; joins that workspace with the invited role |
+| `language` | string | no | Interface language: en, fr, zh, ru or ro (defaults to X-Lang / the browser's). Also the language of the confirmation email |
 
 **Returns:** `{ok, verify_required}`. When `verify_required` is false a session cookie is set. When true (email confirmation is on and email is set up), nothing is signed in: the response adds `email` and `email_sent`, and the user must open the link we emailed (`POST /api/auth/verify`). New workspaces get the admin's starter agents; the very first account on a fresh install becomes the platform admin. Invited users count as confirmed.
 
@@ -274,7 +276,7 @@ Who is signed in, their workspace, and the CSRF token for write requests.
 
 **Role:** any signed-in user
 
-**Returns:** `user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), `setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled, platform_evolution: the admin set a shared Evolution server, so adding a number needs no server URL or key} (drives the sidebar's Finish setup card). `user` also has `is_platform_admin` (shows the Admin pages) and `email_verified`.
+**Returns:** `user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), `setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled, platform_evolution: the admin set a shared Evolution server, so adding a number needs no server URL or key} (drives the sidebar's Finish setup card). `user` also has `is_platform_admin` (shows the Admin pages), `email_verified` and `language` (their interface language).
 
 Example request:
 
@@ -286,7 +288,7 @@ Example response `200`:
 
 ```json
 {
-  "csrf": "mHUv0WKlfkye4pHJ_Fk1CfwZ6rjfE6oKjvIlxAB49aE",
+  "csrf": "xpF32uOTq1Zj8bKUjjBni3N8KLxPEXRkihpXIZfwprc",
   "setup": {
     "model_ready": false,
     "platform_evolution": false,
@@ -298,6 +300,7 @@ Example response `200`:
     "email_verified": true,
     "id": 1,
     "is_platform_admin": true,
+    "language": "en",
     "name": "Ana Owner",
     "role": "owner",
     "workspace_id": 1
@@ -308,6 +311,44 @@ Example response `200`:
   }
 }
 ```
+
+---
+
+### `PATCH /api/me/language`
+
+Set your own interface language. Teammates keep theirs; agents' replies to customers are unaffected.
+
+**Role:** any signed-in user · **CSRF header:** required
+
+**Request body** (application/json)
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `language` | string | yes | en, fr, zh, ru or ro |
+
+**Returns:** `{ok: true, language}`. Emails Agentry sends you (and invites you send) use it.
+
+Example request:
+
+```http
+PATCH /api/me/language
+Content-Type: application/json
+
+{
+  "language": "en"
+}
+```
+
+Example response `200`:
+
+```json
+{
+  "language": "en",
+  "ok": true
+}
+```
+
+**Errors:** `400` not one of the five languages
 
 ---
 
@@ -336,7 +377,7 @@ Example response `200`:
       "agent_id": 1,
       "id": 1,
       "title": "What is the return policy for sale items?",
-      "updated_at": "2026-11-30T08:17:22Z"
+      "updated_at": "2026-11-30T10:56:50Z"
     }
   ]
 }
@@ -405,7 +446,7 @@ Example response `200`:
 {
   "messages": [
     {
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:50Z",
       "id": 1,
       "meta": {},
       "role": "user",
@@ -413,7 +454,7 @@ Example response `200`:
       "text": "What is the return policy for sale items?"
     },
     {
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:50Z",
       "id": 2,
       "meta": {
         "agent": "Customer Service",
@@ -431,10 +472,10 @@ Example response `200`:
   ],
   "session": {
     "agent_id": 1,
-    "created_at": "2026-11-30T08:17:22Z",
+    "created_at": "2026-11-30T10:56:50Z",
     "id": 1,
     "title": "What is the return policy for sale items?",
-    "updated_at": "2026-11-30T08:17:22Z",
+    "updated_at": "2026-11-30T10:56:50Z",
     "user_id": 1,
     "workspace_id": 1
   }
@@ -562,14 +603,14 @@ Example response `200`:
       "active_model": "Platform default",
       "chat_count": 0,
       "color": "#1F6FEB",
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "description": "Orders, returns, FAQs",
       "file_count": 0,
       "id": 1,
       "instructions": "You are the customer service agent for {business}. Be warm and brief: two or three sentences. Help customers with orders, returns and que…",
       "model_override": null,
       "name": "Customer Service",
-      "updated_at": "2026-11-30T08:17:22Z",
+      "updated_at": "2026-11-30T10:56:49Z",
       "workspace_id": 1
     },
     {
@@ -577,14 +618,14 @@ Example response `200`:
       "active_model": "Platform default",
       "chat_count": 0,
       "color": "#E8590C",
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "description": "Tasks, deadlines, follow-ups",
       "file_count": 0,
       "id": 2,
       "instructions": "You coordinate projects for {business}. Confirm dates, owners and next steps clearly. Never promise a date that is not in the sources.",
       "model_override": null,
       "name": "Project Manager",
-      "updated_at": "2026-11-30T08:17:22Z",
+      "updated_at": "2026-11-30T10:56:49Z",
       "workspace_id": 1
     },
     "… 2 more"
@@ -755,7 +796,7 @@ Example response `200`:
         }
       ],
       "chunk_count": 0,
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "error": "That address is not allowed",
       "filename": "http://127.0.0.1/internal",
       "id": 3,
@@ -763,7 +804,7 @@ Example response `200`:
       "size_bytes": 0,
       "source_url": "http://127.0.0.1/internal",
       "status": "failed",
-      "updated_at": "2026-11-30T08:17:22Z"
+      "updated_at": "2026-11-30T10:56:49Z"
     },
     {
       "agents": [
@@ -773,7 +814,7 @@ Example response `200`:
         }
       ],
       "chunk_count": 1,
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "error": null,
       "filename": "shipping.txt",
       "id": 2,
@@ -781,7 +822,7 @@ Example response `200`:
       "size_bytes": 43,
       "source_url": null,
       "status": "ready",
-      "updated_at": "2026-11-30T08:17:22Z"
+      "updated_at": "2026-11-30T10:56:49Z"
     },
     "… 1 more"
   ],
@@ -1048,19 +1089,19 @@ Example response `200`:
   "connections": [
     {
       "account_name": "",
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "default_agent_id": 1,
       "default_mode": "draft",
       "id": 1,
-      "last_event_at": "2026-11-30T08:17:22Z",
-      "last_message_at": "2026-11-30T08:17:22Z",
+      "last_event_at": "2026-11-30T10:56:49Z",
+      "last_message_at": "2026-11-30T10:56:49Z",
       "name": "Support line",
       "phone_number": "+57 300 000 4821",
       "profile_picture": "",
       "provider": "sandbox",
       "status": "connected",
       "status_detail": "",
-      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
+      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/opcp5kbh8pxWJMP90-p6bIeboYycWt4x"
     }
   ]
 }
@@ -1105,7 +1146,7 @@ Example response `201`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-30T08:17:22Z",
+    "created_at": "2026-11-30T10:56:49Z",
     "default_agent_id": null,
     "default_mode": null,
     "id": 1,
@@ -1116,7 +1157,7 @@ Example response `201`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/opcp5kbh8pxWJMP90-p6bIeboYycWt4x"
   }
 }
 ```
@@ -1166,7 +1207,7 @@ Example response `200`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-30T08:17:22Z",
+    "created_at": "2026-11-30T10:56:49Z",
     "default_agent_id": 1,
     "default_mode": "draft",
     "id": 1,
@@ -1177,7 +1218,7 @@ Example response `200`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/opcp5kbh8pxWJMP90-p6bIeboYycWt4x"
   }
 }
 ```
@@ -1271,7 +1312,7 @@ Example response `200`:
 {
   "connection": {
     "account_name": "",
-    "created_at": "2026-11-30T08:17:22Z",
+    "created_at": "2026-11-30T10:56:49Z",
     "default_agent_id": 1,
     "default_mode": "draft",
     "id": 1,
@@ -1282,7 +1323,7 @@ Example response `200`:
     "provider": "sandbox",
     "status": "connected",
     "status_detail": "",
-    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
+    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/opcp5kbh8pxWJMP90-p6bIeboYycWt4x"
   }
 }
 ```
@@ -1378,7 +1419,7 @@ Example response `200`:
       "handoff_active": 0,
       "handoff_reason": null,
       "id": 2,
-      "last_message_at": "2026-11-30T08:17:22Z",
+      "last_message_at": "2026-11-30T10:56:49Z",
       "last_message_preview": "Hola",
       "mode": "draft",
       "unread_count": 1,
@@ -1395,7 +1436,7 @@ Example response `200`:
       "handoff_active": 0,
       "handoff_reason": null,
       "id": 1,
-      "last_message_at": "2026-11-30T08:17:22Z",
+      "last_message_at": "2026-11-30T10:56:49Z",
       "last_message_preview": "And shipping to Bogota?",
       "mode": "draft",
       "unread_count": 2,
@@ -1449,13 +1490,13 @@ Example response `200`:
     "connection_name": "Support line",
     "contact_id": 1,
     "contact_name": "Maria López",
-    "contact_since": "2026-11-30T08:17:22Z",
-    "created_at": "2026-11-30T08:17:22Z",
+    "contact_since": "2026-11-30T10:56:49Z",
+    "created_at": "2026-11-30T10:56:49Z",
     "handoff_active": 0,
     "handoff_reason": null,
     "id": 1,
     "last_away_sent_at": null,
-    "last_message_at": "2026-11-30T08:17:22Z",
+    "last_message_at": "2026-11-30T10:56:49Z",
     "last_message_preview": "And shipping to Bogota?",
     "mode": "draft",
     "opted_out": 0,
@@ -1473,7 +1514,7 @@ Example response `200`:
     {
       "agent_name": null,
       "author": "customer",
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "direction": "in",
       "error": null,
       "id": 1,
@@ -1485,7 +1526,7 @@ Example response `200`:
     {
       "agent_name": "Customer Service",
       "author": "agent",
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "direction": "out",
       "error": null,
       "id": 2,
@@ -1504,7 +1545,7 @@ Example response `200`:
   "stats": {
     "agent_replies": 0,
     "drafts_approved": 0,
-    "first_message": "2026-11-30T08:17:22Z"
+    "first_message": "2026-11-30T10:56:49Z"
   }
 }
 ```
@@ -1776,9 +1817,10 @@ Example response `200`:
     "agent_id": 1,
     "author": "agent",
     "chat_id": 1,
-    "created_at": "2026-11-30T08:17:22Z",
+    "created_at": "2026-11-30T10:56:50Z",
     "direction": "out",
     "error": null,
+    "i18n": null,
     "id": 2,
     "provider_message_id": "sandbox-1",
     "sources": "[{\"file\": \"Returns FAQ\", \"locator\": \"text\"}]",
@@ -2484,18 +2526,18 @@ Example response `200`:
   "invite_days": 7,
   "invites": [
     {
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:50Z",
       "email": "lee@example.com",
       "expired": false,
-      "expires_at": "2026-12-07T08:17:22Z",
+      "expires_at": "2026-12-07T10:56:50Z",
       "id": 2,
       "role": "supervisor"
     },
     {
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:50Z",
       "email": "sam@example.com",
       "expired": false,
-      "expires_at": "2026-12-07T08:17:22Z",
+      "expires_at": "2026-12-07T10:56:50Z",
       "id": 1,
       "role": "supervisor"
     }
@@ -2505,7 +2547,7 @@ Example response `200`:
     {
       "email": "owner@example.com",
       "id": 1,
-      "last_active_at": "2026-11-30T08:17:22Z",
+      "last_active_at": "2026-11-30T10:56:49Z",
       "name": "Ana Owner",
       "role": "owner"
     }
@@ -2550,12 +2592,12 @@ Example response `201`:
     {
       "email": "sam@example.com",
       "email_sent": false,
-      "link": "https://agents.example.com/register?invite=a1-S_0bhYZ18HWjDPPsp8VY658fF9a2e"
+      "link": "https://agents.example.com/register?invite=fGd-12jsG6AQ96xF06CIHxhjUOnVwZit"
     },
     {
       "email": "lee@example.com",
       "email_sent": false,
-      "link": "https://agents.example.com/register?invite=70T5xRxNoBrmHJLpPKZNoPWZl6_Ym9f_"
+      "link": "https://agents.example.com/register?invite=sNuqAgRVwArXdFTWygTcbGyTyNGJpbDJ"
     }
   ]
 }
@@ -2591,7 +2633,7 @@ Example response `200`:
 {
   "email": "lee@example.com",
   "email_sent": false,
-  "link": "https://agents.example.com/register?invite=nT0IWnNFUTlXO5EUMF4kYq-7n9RWJVva"
+  "link": "https://agents.example.com/register?invite=OI-j0MzxvXEJ-IbMpvf0NZdH0zCamuaw"
 }
 ```
 
@@ -2756,13 +2798,13 @@ Example response `200`:
   "entries": [
     {
       "action": "changed password",
-      "created_at": "2026-11-30T08:17:23Z",
+      "created_at": "2026-11-30T10:56:50Z",
       "target": "",
       "user_name": "Ana Owner"
     },
     {
       "action": "changed user",
-      "created_at": "2026-11-30T08:17:23Z",
+      "created_at": "2026-11-30T10:56:50Z",
       "target": "owner@example.com: nothing",
       "user_name": "Ana Owner"
     },
@@ -2809,19 +2851,19 @@ Example response `200`:
   "chats": [
     {
       "agent_id": 1,
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "id": 1,
       "messages": [
         {
           "author": "customer",
-          "created_at": "2026-11-30T08:17:22Z",
+          "created_at": "2026-11-30T10:56:49Z",
           "direction": "in",
           "status": "received",
           "text": "Can I return sale items?"
         },
         {
           "author": "agent",
-          "created_at": "2026-11-30T08:17:22Z",
+          "created_at": "2026-11-30T10:56:50Z",
           "direction": "out",
           "status": "sent",
           "text": "Hi Maria! Sale items can be returned within 14 days for store credit."
@@ -2835,25 +2877,25 @@ Example response `200`:
   ],
   "contacts": [
     {
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "name": "Maria López",
       "opted_out": 0,
       "tags": "[\"Returning\"]",
       "wa_id": "573001119014"
     }
   ],
-  "exported_at": "2026-11-30T08:17:23Z",
+  "exported_at": "2026-11-30T10:56:50Z",
   "knowledge_files": [
     {
       "chunk_count": 1,
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "filename": "Returns FAQ",
       "kind": "qa",
       "status": "ready"
     },
     {
       "chunk_count": 1,
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "filename": "shipping.txt",
       "kind": "txt",
       "status": "ready"
@@ -2910,7 +2952,7 @@ Example response `200`:
   },
   "workspaces": [
     {
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "id": 1,
       "name": "Andes Coffee Co.",
       "numbers": 1,
@@ -3169,7 +3211,7 @@ Example response `424`:
 
 ```json
 {
-  "error": "Couldn't reach the server (ConnectionError). Check the URL."
+  "error": "Couldn’t reach the server (ConnectionError). Check the URL."
 }
 ```
 
@@ -3203,13 +3245,14 @@ Example response `200`:
 {
   "users": [
     {
-      "created_at": "2026-11-30T08:17:22Z",
+      "created_at": "2026-11-30T10:56:49Z",
       "email": "owner@example.com",
       "id": 1,
       "is_platform_admin": true,
-      "last_active_at": "2026-11-30T08:17:22Z",
+      "last_active_at": "2026-11-30T10:56:49Z",
       "name": "Ana Owner",
       "role": "owner",
+      "verification_sent_at": null,
       "verified": true,
       "workspace": "Andes Coffee Co."
     }
@@ -3318,7 +3361,7 @@ Inbound events from Evolution API, a generic gateway or the sandbox. The URL (wi
 Example request:
 
 ```http
-POST /webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r
+POST /webhooks/sandbox/1/opcp5kbh8pxWJMP90-p6bIeboYycWt4x
 Content-Type: application/json
 
 {

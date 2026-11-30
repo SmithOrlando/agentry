@@ -80,7 +80,9 @@ SPEC = [
          body=[F("email", S, True, "Login email (unique across the system)"), F("password", S, True, "At least 8 characters"),
                F("name", S, False, "Display name (defaults to the part of the email before @)"),
                F("workspace", S, False, "Business name for the new workspace (ignored with an invite)"),
-               F("invite_token", S, False, "Token from an invite link; joins that workspace with the invited role")],
+               F("invite_token", S, False, "Token from an invite link; joins that workspace with the invited role"),
+               F("language", S, False, "Interface language: en, fr, zh, ru or ro (defaults to X-Lang / the browser's). "
+                                      "Also the language of the confirmation email")],
          returns="`{ok, verify_required}`. When `verify_required` is false a session cookie is set. When true (email "
                  "confirmation is on and email is set up), nothing is signed in: the response adds `email` and `email_sent`, and the "
                  "user must open the link we emailed (`POST /api/auth/verify`). New workspaces get the admin's starter agents; "
@@ -112,7 +114,12 @@ SPEC = [
          returns="`user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), "
                  "`setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled, "
                  "platform_evolution: the admin set a shared Evolution server, so adding a number needs no server URL or key} (drives the sidebar's Finish setup card). "
-                 "`user` also has `is_platform_admin` (shows the Admin pages) and `email_verified`."),
+                 "`user` also has `is_platform_admin` (shows the Admin pages), `email_verified` and `language` (their interface language)."),
+    dict(group="Auth", method="PATCH", path="/api/me/language", role="any signed-in",
+         summary="Set your own interface language. Teammates keep theirs; agents' replies to customers are unaffected.",
+         body=[F("language", S, True, "en, fr, zh, ru or ro")],
+         returns="`{ok: true, language}`. Emails Agentry sends you (and invites you send) use it.",
+         errors=["400 not one of the five languages"]),
     # ------------------------------------------------------------------ playground
     dict(group="Playground", method="GET", path="/api/playground/sessions", role="supervisor",
          summary="Your recent Playground chats (max 30, newest first).", returns="`sessions[]` {id, title, agent_id, updated_at}"),
@@ -435,6 +442,7 @@ def capture():
     call("POST", "/api/auth/login", "/api/auth/login", {"email": "owner@example.com", "password": "correct-horse"})
     _, me = call("GET", "/api/me", "/api/me")
     H["X-CSRF-Token"] = me["csrf"]
+    call("PATCH", "/api/me/language", "/api/me/language", {"language": "en"})
     _, ag = call("GET", "/api/agents", "/api/agents")
     cs = ag["agents"][0]["id"]
     _, new_agent = call("POST", "/api/agents", "/api/agents", {"name": "Receptionist", "description": "Hours and location", "color": "#0EA5E9",
@@ -644,6 +652,7 @@ def write_backend_md(ex):
          "| Base URL | Same origin as the web app: `https://<your domain>` in production (nginx forwards `/api` and `/webhooks` to Flask); `http://localhost:5173` in development (Vite proxy → Flask on :5001) |",
          "| Format | JSON request and response bodies (`Content-Type: application/json`), except file upload (multipart) and the Meta verification (text) |",
          "| Authentication | Session cookie set by `POST /api/auth/login` or `/register` (HttpOnly, SameSite=Lax, 14 days) |",
+         "| Language | Send `X-Lang: en\\|fr\\|zh\\|ru\\|ro` (the web app always does). Error messages, inbox notes and \"Needs you\" reasons come back in that language; without it, the user's saved language, then `Accept-Language`. Machine codes (`csrf_failed`, `email_unverified`…) never change |",
          "| CSRF | Every non-GET `/api` request except login/register must send header `X-CSRF-Token: <csrf from GET /api/me>`. Missing/wrong → `400 {\"error\":\"csrf_failed\"}` |",
          "| Roles | `viewer` < `supervisor` < `admin` < `owner`. Each endpoint lists the minimum. Too low → `403 {\"error\":\"forbidden\",\"required_role\":\"…\"}` |",
          "| Not signed in | `401 {\"error\":\"not_authenticated\"}` |",
@@ -812,7 +821,19 @@ def write_frontend_md():
          "| `refreshSetup()` | `async` | Re-reads `setup` from `GET /api/me` (the sidebar calls it on every status refresh) |",
          "| `loadSession()` | `async → user \\| null` | Calls `GET /api/me`, stores user/workspace, sets the CSRF token. Run by the router guard on first navigation and after login |",
          "| `logout()` | `async` | `POST /api/auth/logout`, clears `session` |",
+         "| `setLanguage(code)` | `async` | Switches the interface now and saves it on the account (`PATCH /api/me/language`). `loadSession` applies the saved one |",
          "| `can(role)` | `(\"viewer\" \\| \"supervisor\" \\| \"admin\" \\| \"owner\") → boolean` | True if the signed-in user has at least that role. Used to hide/disable UI; the API enforces roles regardless |", "",
+         "## 2b. `src/i18n.js`: languages", "",
+         "English text is the key; `locales/<code>.js` maps it to each language and anything missing falls back to English. "
+         "Templates use the global `t` / `tn` (don't name a local variable `t`). Every API call sends `X-Lang`.", "",
+         "| Export | Signature | Description |", "|---|---|---|",
+         "| `t` | `t(text, params?) → string` | `t(\"Fix {name}\", { name })`. Unknown placeholders are left as is |",
+         "| `tn` | `tn(n, text, params?)` | Plurals: `tn(3, \"{n} days\")`; forms come from `Intl.PluralRules` (one/few/many/other) |",
+         "| `roleName` | `roleName(\"agent\")` | Team role names (keys `role:<role>`), kept apart from \"Agent\" the AI agent |",
+         "| `setLocale` | `setLocale(code)` | Switch without saving to the account (sign-in page switcher) |",
+         "| `LANGUAGES`, `i18n.locale`, `localeTag()` | | The five languages; current code; BCP-47 tag for `Intl` dates and numbers |", "",
+         "`<TrText k=\"… {slot} …\">` translates a sentence with markup inside: each `{name}` is filled by the slot of that name. "
+         "`python3 frontend/scripts/i18n_check.py` lists missing phrases per language; `scripts/i18n_backend_keys.py` does the same for `app/locales/*.json`.", "",
          "## 3. `src/utils.js`: helpers and shared state", "",
          "| Export | Signature | Description |", "|---|---|---|",
          "| `ago` | `ago(iso) → string` | \"just now\", \"5 min ago\", \"3 h ago\", weekday, or date |",

@@ -56,7 +56,7 @@ def test_retries_exhausted_go_to_needs_you_without_sending(app, setup_chat):
     for _ in app.config["LLM_RETRY_SCHEDULE"]:
         make_due(app)
     c = chat(client)
-    assert c["handoff_active"] == 1 and "couldn't be reached" in c["handoff_reason"]
+    assert c["handoff_active"] == 1 and "couldn’t be reached" in c["handoff_reason"]
     assert not SandboxAdapter.sent
     with app.app_context():
         job = query_one("SELECT * FROM reply_jobs")

@@ -65,41 +65,48 @@ def _friendly(exc: Exception, host: str = "") -> str:
     return f"Sending failed: {exc.__class__.__name__}: {str(exc)[:160]}"
 
 
-def verification_email(name: str, link: str, hours: int) -> tuple[str, str, str]:
-    """(subject, text, html) for the verify-your-email message."""
-    subject = "Confirm your email for Agentry"
-    text = (f"Hi {name},\n\nConfirm your email to finish creating your Agentry account:\n\n{link}\n\n"
-            f"This link works for {hours} hours. If you didn't sign up, ignore this email.\n")
-    html = f"""<!doctype html><html><body style="margin:0;background:#f6f6f4;font-family:Inter,Arial,sans-serif;color:#0e0f10">
+def _layout(lang: str, lines_html: list[str], button: str, link: str, fine_print: str) -> str:
+    """The shared email card. Every string passed in is already translated and HTML-escaped."""
+    from ..i18n import translate
+    return f"""<!doctype html><html lang="{lang}"><body style="margin:0;background:#f6f6f4;font-family:Inter,Arial,'PingFang SC','Microsoft YaHei',sans-serif;color:#0e0f10">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border:1px solid #e6e6e3;border-radius:16px">
 <tr><td style="padding:32px">
 <p style="margin:0 0 16px;font-weight:700;font-size:20px">agentry</p>
-<p style="margin:0 0 12px;font-size:16px">Hi {_esc(name)},</p>
-<p style="margin:0 0 24px;font-size:16px;line-height:1.5">Confirm your email to finish creating your account.</p>
-<p style="margin:0 0 24px"><a href="{_esc(link)}" style="display:inline-block;background:#0e0f10;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">Confirm my email</a></p>
-<p style="margin:0;font-size:13px;color:#55585c;line-height:1.5">This link works for {hours} hours. If you didn't sign up, you can ignore this email.<br>
-Button not working? Paste this into your browser:<br><span style="word-break:break-all">{_esc(link)}</span></p>
+{"".join(f'<p style="margin:0 0 16px;font-size:16px;line-height:1.5">{x}</p>' for x in lines_html)}
+<p style="margin:8px 0 24px"><a href="{_esc(link)}" style="display:inline-block;background:#0e0f10;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">{_esc(button)}</a></p>
+<p style="margin:0;font-size:13px;color:#55585c;line-height:1.5">{_esc(fine_print)}<br>
+{_esc(translate("Button not working? Paste this into your browser:", lang))}<br><span style="word-break:break-all">{_esc(link)}</span></p>
 </td></tr></table></td></tr></table></body></html>"""
+
+
+def verification_email(name: str, link: str, hours: int, lang: str = "en") -> tuple[str, str, str]:
+    """(subject, text, html) for the verify-your-email message, in the person's language."""
+    from ..i18n import translate, trn
+    subject = translate("Confirm your email for Agentry", lang)
+    hi = translate("Hi {name},", lang, name=name)
+    body = translate("Confirm your email to finish creating your Agentry account.", lang)
+    fine = translate("This link works for {time}. If you didn’t sign up, you can ignore this email.", lang,
+                     time=trn(hours, "{n} hours", lang))
+    text = f"{hi}\n\n{body}\n\n{link}\n\n{fine}\n"
+    html = _layout(lang, [_esc(hi), _esc(body)], translate("Confirm my email", lang), link, fine)
     return subject, text, html
 
 
-def invite_email(inviter: str, workspace: str, role: str, link: str, days: int) -> tuple[str, str, str]:
-    """(subject, text, html) for a team invite."""
-    subject = f"{inviter} invited you to {workspace} on Agentry"
-    text = (f"Hi,\n\n{inviter} invited you to join {workspace} on Agentry as {role}.\n\n"
-            f"Accept the invite and create your account:\n\n{link}\n\n"
-            f"This link works for {days} days and only for this email address. If you weren't expecting it, ignore this email.\n")
-    html = f"""<!doctype html><html><body style="margin:0;background:#f6f6f4;font-family:Inter,Arial,sans-serif;color:#0e0f10">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border:1px solid #e6e6e3;border-radius:16px">
-<tr><td style="padding:32px">
-<p style="margin:0 0 16px;font-weight:700;font-size:20px">agentry</p>
-<p style="margin:0 0 24px;font-size:16px;line-height:1.5"><b>{_esc(inviter)}</b> invited you to join <b>{_esc(workspace)}</b> as {_esc(role)}.</p>
-<p style="margin:0 0 24px"><a href="{_esc(link)}" style="display:inline-block;background:#0e0f10;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">Accept the invite</a></p>
-<p style="margin:0;font-size:13px;color:#55585c;line-height:1.5">This link works for {days} days and only for this email address. If you weren't expecting it, you can ignore this email.<br>
-Button not working? Paste this into your browser:<br><span style="word-break:break-all">{_esc(link)}</span></p>
-</td></tr></table></td></tr></table></body></html>"""
+def invite_email(inviter: str, workspace: str, role: str, link: str, days: int, lang: str = "en") -> tuple[str, str, str]:
+    """(subject, text, html) for a team invite, in the inviter's language."""
+    from ..i18n import translate, trn
+    role_name = translate(f"role:{role}", lang)
+    subject = translate("{inviter} invited you to {workspace} on Agentry", lang, inviter=inviter, workspace=workspace)
+    line = "{inviter} invited you to join {workspace} on Agentry as {role}."
+    plain = translate(line, lang, inviter=inviter, workspace=workspace, role=role_name)
+    rich = translate(line, lang, inviter=f"<b>{_esc(inviter)}</b>", workspace=f"<b>{_esc(workspace)}</b>",
+                     role=_esc(role_name))
+    fine = translate("This link works for {time} and only for this email address. If you weren’t expecting it, "
+                     "you can ignore this email.", lang, time=trn(days, "{n} days", lang))
+    accept = translate("Accept the invite and create your account:", lang)
+    text = f"{translate('Hi,', lang)}\n\n{plain}\n\n{accept}\n\n{link}\n\n{fine}\n"
+    html = _layout(lang, [rich], translate("Accept the invite", lang), link, fine)
     return subject, text, html
 
 

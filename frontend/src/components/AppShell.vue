@@ -2,24 +2,24 @@
   <div class="shell">
     <div v-if="apiStatus.offline" class="offline-bar" role="alert">
       <AppIcon name="alert" />
-      <div><b>Can't reach the Agentry API</b><span>{{ apiStatus.detail }}</span></div>
-      <button class="btn" type="button" @click="retry">Retry</button>
+      <div><b>{{ t("Can’t reach the Agentry API") }}</b><span>{{ apiStatus.detail }}</span></div>
+      <button class="btn" type="button" @click="retry">{{ t("Retry") }}</button>
     </div>
 
-    <nav class="side" aria-label="Main">
+    <nav class="side" :aria-label="t('Main')">
       <RouterLink class="brand" :to="{ name: 'playground' }">
         <BrandMark />
         <div><b>agentry</b><span class="muted small">{{ session.workspace?.name }}</span></div>
       </RouterLink>
 
       <div class="nav">
-        <RouterLink :to="{ name: 'playground' }" exact-active-class="active"><AppIcon name="chat" />Playground</RouterLink>
+        <RouterLink :to="{ name: 'playground' }" exact-active-class="active"><AppIcon name="chat" />{{ t("Playground") }}</RouterLink>
         <RouterLink :to="{ name: 'whatsapp' }" active-class="active"><AppIcon name="link" />WhatsApp</RouterLink>
-        <RouterLink :to="{ name: 'inbox' }" active-class="active"><AppIcon name="inbox" />Inbox
+        <RouterLink :to="{ name: 'inbox' }" active-class="active"><AppIcon name="inbox" />{{ t("Inbox") }}
           <span v-if="attention" class="badge">{{ attention }}</span></RouterLink>
-        <RouterLink :to="{ name: 'knowledge' }" active-class="active"><AppIcon name="book" />Knowledge</RouterLink>
-        <RouterLink to="/settings" :class="{ active: route.path.startsWith('/settings') }"><AppIcon name="gear" />Settings</RouterLink>
-        <RouterLink v-if="session.user?.is_platform_admin" to="/admin" :class="{ active: route.path.startsWith('/admin') }"><AppIcon name="shield" />Admin</RouterLink>
+        <RouterLink :to="{ name: 'knowledge' }" active-class="active"><AppIcon name="book" />{{ t("Knowledge") }}</RouterLink>
+        <RouterLink to="/settings" :class="{ active: route.path.startsWith('/settings') }"><AppIcon name="gear" />{{ t("Settings") }}</RouterLink>
+        <RouterLink v-if="session.user?.is_platform_admin" to="/admin" :class="{ active: route.path.startsWith('/admin') }"><AppIcon name="shield" />{{ t("Admin") }}</RouterLink>
       </div>
 
       <!-- Pages can add sidebar content here with <Teleport defer to="#side-extra"> (Playground: recent chats). -->
@@ -27,25 +27,25 @@
       <div class="spacer"></div>
 
       <div v-if="setupTodo.length" class="status setup" aria-live="polite">
-        <b class="demo-title"><span class="live-dot"></span>Finish setup</b>
-        <div v-for="t in setupTodo" :key="t.id" class="todo">
-          <span class="muted small">{{ t.text }}</span>
-          <RouterLink v-if="t.to && can('admin')" :to="t.to">{{ t.cta }} →</RouterLink>
-          <span v-else-if="t.to" class="muted small">Ask an admin to set this up.</span>
+        <b class="demo-title"><span class="live-dot"></span>{{ t("Finish setup") }}</b>
+        <div v-for="todo in setupTodo" :key="todo.id" class="todo">
+          <span class="muted small">{{ t(todo.text) }}</span>
+          <RouterLink v-if="todo.to && can('admin')" :to="todo.to">{{ t(todo.cta) }} →</RouterLink>
+          <span v-else-if="todo.to" class="muted small">{{ t("Ask an admin to set this up.") }}</span>
         </div>
       </div>
 
       <div v-if="numbers.length" class="status">
-        <b style="font-size:13px">{{ live }} of {{ numbers.length }} numbers live</b>
+        <b style="font-size:13px">{{ t("{live} of {total} numbers live", { live, total: numbers.length }) }}</b>
         <div class="bar" style="height:6px"><i :style="{ width: (100 * live) / numbers.length + '%', background: 'var(--ok)' }"></i></div>
-        <RouterLink v-if="broken" :to="{ name: 'whatsapp' }">Fix {{ broken.name }} →</RouterLink>
+        <RouterLink v-if="broken" :to="{ name: 'whatsapp' }">{{ t("Fix {name}", { name: broken.name }) }} →</RouterLink>
       </div>
 
       <div class="me">
         <span class="avatar me-avatar">{{ initials(session.user?.name) }}</span>
         <div class="me-text"><b>{{ session.user?.name }}</b><span class="muted small">{{ roleLabel }}</span></div>
-        <button class="btn icon me-btn" type="button" aria-label="Switch light/dark" @click="toggleTheme"><AppIcon name="moon" size="18" /></button>
-        <button class="btn icon me-btn" type="button" aria-label="Sign out" @click="signOut"><AppIcon name="logout" size="18" /></button>
+        <button class="btn icon me-btn" type="button" :aria-label="t('Switch light/dark')" @click="toggleTheme"><AppIcon name="moon" size="18" /></button>
+        <button class="btn icon me-btn" type="button" :aria-label="t('Sign out')" @click="signOut"><AppIcon name="logout" size="18" /></button>
       </div>
     </nav>
 
@@ -60,6 +60,7 @@ import AppIcon from "./AppIcon.vue";
 import BrandMark from "./BrandMark.vue";
 import { apiStatus, get } from "../api.js";
 import { can, logout, refreshSetup, session } from "../session.js";
+import { roleName, t } from "../i18n.js";
 import { applyTheme, currentTheme, initials, signals } from "../utils.js";
 
 const route = useRoute();
@@ -72,11 +73,11 @@ const setupTodo = computed(() => {
   const s = session.setup;
   if (!s) return [];
   const out = [];
-  if (!s.model_ready) out.push({ id: "model", text: "No AI model connected yet, so agents can't reply.", cta: "Connect a model", to: { name: "settings-models" } });
+  if (!s.model_ready) out.push({ id: "model", text: "No AI model connected yet, so agents can’t reply.", cta: "Connect a model", to: { name: "settings-models" } });
   if (!s.real_whatsapp) out.push({ id: "wa", text: "No WhatsApp number linked yet.", cta: "Link WhatsApp", to: { name: "whatsapp" } });
   return out;
 });
-const roleLabel = computed(() => (session.user?.role || "").replace(/^\w/, (c) => c.toUpperCase()));
+const roleLabel = computed(() => roleName(session.user?.role));
 
 async function loadStatus() {
   try {

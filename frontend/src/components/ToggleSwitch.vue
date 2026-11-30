@@ -1,5 +1,5 @@
 <template>
-  <button type="button" role="switch" class="switch" :aria-checked="String(!!modelValue)" :aria-label="label"
+  <button type="button" role="switch" class="switch" :aria-checked="String(!!modelValue)" :aria-label="t(label)"
           :disabled="disabled" @click="$emit('update:modelValue', !modelValue)"><span></span></button>
 </template>
 

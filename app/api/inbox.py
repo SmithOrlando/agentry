@@ -1,5 +1,6 @@
 from flask import g, jsonify, request
 
+from .. import i18n
 from ..db import execute, jdump, jload, query, query_one, update
 from ..security import role_required
 from ..services import conversations as conv
@@ -12,7 +13,7 @@ from . import body, bp, err, ws
 @role_required("viewer")
 def chats():
     f = request.args.get("filter", "all")
-    sql = ("SELECT c.id, c.mode, c.agent_id, c.handoff_active, c.handoff_reason, c.unread_count, c.last_message_at, "
+    sql = ("SELECT c.id, c.mode, c.agent_id, c.handoff_active, c.handoff_reason, c.handoff_i18n, c.unread_count, c.last_message_at, "
            "c.last_message_preview, c.connection_id, ct.name AS contact_name, ct.wa_id, a.name AS agent_name, "
            "a.color AS agent_color, w.name AS connection_name, "
            "(SELECT COUNT(*) FROM messages m WHERE m.chat_id = c.id AND m.status = 'draft') AS drafts "
@@ -34,6 +35,8 @@ def chats():
         sql += " AND c.agent_id IS NULL"
     sql += " ORDER BY c.last_message_at DESC LIMIT 200"
     rows = query(sql, params)
+    for r in rows:
+        _localize_handoff(r)
     counts = query_one("SELECT "
                        "(SELECT COUNT(*) FROM chats WHERE workspace_id = ?) AS all_, "
                        "(SELECT COUNT(DISTINCT c.id) FROM chats c JOIN messages m ON m.chat_id = c.id "
@@ -42,6 +45,13 @@ def chats():
                        "(SELECT COUNT(*) FROM chats WHERE workspace_id = ? AND unread_count > 0) AS unread",
                        [ws(), ws(), ws(), ws()])
     return jsonify(chats=rows, counts=counts)
+
+
+def _localize_handoff(c):
+    """Show "Needs you" reasons in the reader's language (the English copy stays in the database)."""
+    m = i18n.loads(c.pop("handoff_i18n", None))
+    if m and c.get("handoff_active"):
+        c["handoff_reason"] = i18n.render(m)
 
 
 def _chat(cid):
@@ -59,12 +69,16 @@ def chat_detail(cid):
         return err("not found", 404)
     c["rules"] = {**DEFAULT_RULES, **jload(c["rules"], {})}
     c["tags"] = jload(c["tags"], [])
-    msgs = query("SELECT m.id, m.direction, m.author, m.text, m.status, m.sources, m.error, m.created_at, "
+    _localize_handoff(c)
+    msgs = query("SELECT m.id, m.direction, m.author, m.text, m.status, m.sources, m.error, m.created_at, m.i18n, "
                  "a.name AS agent_name, u.name AS user_name FROM messages m "
                  "LEFT JOIN agents a ON a.id = m.agent_id LEFT JOIN users u ON u.id = m.user_id "
                  "WHERE m.chat_id = ? AND m.status != 'discarded' ORDER BY m.id", [cid])
     for m in msgs:
         m["sources"] = jload(m["sources"], [])
+        note = i18n.loads(m.pop("i18n"))
+        if note:
+            m["text"] = i18n.render(note)
     stats = query_one("SELECT SUM(author = 'agent' AND status = 'sent') AS agent_replies, "
                       "SUM(author = 'agent' AND status = 'sent' AND user_id IS NOT NULL) AS drafts_approved, "
                       "MIN(created_at) AS first_message FROM messages WHERE chat_id = ?", [cid])

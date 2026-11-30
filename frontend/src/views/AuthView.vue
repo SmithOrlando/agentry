@@ -1,54 +1,59 @@
 <template>
   <main class="auth lab">
     <div class="dots" aria-hidden="true"></div>
+    <label class="lang-switch"><AppIcon name="globe" size="16" /><span class="sr">{{ t("Language") }}</span>
+      <select :value="i18n.locale" @change="setLocale($event.target.value)">
+        <option v-for="l in LANGUAGES" :key="l.code" :value="l.code">{{ l.name }}</option></select></label>
     <section class="intro">
-      <span class="kind"><span class="live-dot"></span>A project from the AI Wonder Lab</span>
-      <h1 class="big">AI agents that answer your WhatsApp chats.</h1>
-      <p class="muted">Teach them with your own files, choose the model, and decide when they reply on their own and when they wait for you.</p>
+      <span class="kind"><span class="live-dot"></span>{{ t("A project from the AI Wonder Lab") }}</span>
+      <h1 class="big">{{ t("AI agents that answer your WhatsApp chats.") }}</h1>
+      <p class="muted">{{ t("Teach them with your own files, choose the model, and decide when they reply on their own and when they wait for you.") }}</p>
     </section>
     <!-- After sign-up (or signing in unconfirmed) when email confirmation is on -->
     <section v-if="pending" class="card" aria-live="polite">
       <div class="brand" style="padding:0"><BrandMark /><b>agentry</b></div>
       <span class="tile big-tile"><AppIcon name="mail" size="26" /></span>
       <div>
-        <h2 class="form-title">Check your inbox</h2>
-        <p class="muted" style="margin-top:6px">We sent a confirmation link to <b class="addr">{{ pending.email }}</b>. Open it to finish creating your account.</p>
+        <h2 class="form-title">{{ t("Check your inbox") }}</h2>
+        <p class="muted" style="margin-top:6px"><TrText k="We sent a confirmation link to {email}. Open it to finish creating your account."><template #email><b class="addr">{{ pending.email }}</b></template></TrText></p>
       </div>
       <p v-if="pending.sendFailed" class="note"><AppIcon name="alert" size="18" />
-        <span>The email couldn’t be sent just now. Try again in a minute, or ask the platform admin to check the email settings.</span></p>
-      <p class="muted small">No email? Check your spam folder, or send it again.</p>
+        <span>{{ t("The email couldn’t be sent just now. Try again in a minute, or ask the platform admin to check the email settings.") }}</span></p>
+      <p class="muted small">{{ t("No email after a few minutes? Check your spam or junk folder (on 163 and QQ mail: 垃圾邮件), or send it again.") }}</p>
+      <p v-if="pending.resends >= 2" class="note"><AppIcon name="alert" size="18" />
+        <span>{{ t("Still nothing? Some mail providers block messages from new senders. Ask the platform admin to confirm your email for you, or sign up with a different address.") }}</span></p>
       <button class="btn pri" type="button" :disabled="busy || cooldown > 0" @click="resend">
-        {{ cooldown > 0 ? `Send again in ${cooldown}s` : "Send the link again" }}</button>
-      <button class="btn out" type="button" @click="pending = null">Back to sign in</button>
+        {{ cooldown > 0 ? t("Send again in {n}s", { n: cooldown }) : t("Send the link again") }}</button>
+      <button class="btn out" type="button" @click="pending = null">{{ t("Back to sign in") }}</button>
     </section>
     <form v-else class="card" novalidate @submit.prevent="submit">
       <div class="brand" style="padding:0"><BrandMark /><b>agentry</b></div>
       <div>
         <h2 class="form-title">{{ heading }}</h2>
-        <p class="muted" style="margin-top:6px">{{ isLogin ? "Sign in to manage your agents." : "Create your workspace in a minute." }}</p>
+        <p class="muted" style="margin-top:6px">{{ isLogin ? t("Sign in to manage your agents.") : t("Create your workspace in a minute.") }}</p>
       </div>
       <template v-if="!isLogin">
-        <div class="field"><label for="name">Your name</label><input id="name" v-model="form.name" class="input" autocomplete="name"></div>
-        <div v-if="!invite" class="field"><label for="workspace">Business name</label>
-          <input id="workspace" v-model="form.workspace" class="input" placeholder="Your business name"></div>
+        <div class="field"><label for="name">{{ t("Your name") }}</label><input id="name" v-model="form.name" class="input" autocomplete="name"></div>
+        <div v-if="!invite" class="field"><label for="workspace">{{ t("Business name") }}</label>
+          <input id="workspace" v-model="form.workspace" class="input" :placeholder="t('Your business name')"></div>
       </template>
-      <div class="field"><label for="email">Email</label><input id="email" v-model="form.email" class="input" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="email">{{ t("Email") }}</label><input id="email" v-model="form.email" class="input" type="email" autocomplete="email" required></div>
       <div class="field">
-        <label for="password">Password</label>
+        <label for="password">{{ t("Password") }}</label>
         <input id="password" v-model="form.password" class="input" type="password" required minlength="8"
                :autocomplete="isLogin ? 'current-password' : 'new-password'">
-        <span v-if="!isLogin" class="hint">At least 8 characters.</span>
+        <span v-if="!isLogin" class="hint">{{ t("At least 8 characters.") }}</span>
       </div>
       <div v-if="!isLogin" class="field">
-        <label for="password2">Confirm password</label>
+        <label for="password2">{{ t("Confirm password") }}</label>
         <input id="password2" v-model="form.password2" class="input" type="password" required autocomplete="new-password"
                :aria-invalid="mismatch" aria-describedby="password2-hint">
-        <span id="password2-hint" class="hint" :class="{ bad: mismatch }" aria-live="polite">{{ mismatch ? "The passwords don’t match." : "Type it again to be sure." }}</span>
+        <span id="password2-hint" class="hint" :class="{ bad: mismatch }" aria-live="polite">{{ mismatch ? t("The passwords don’t match.") : t("Type it again to be sure.") }}</span>
       </div>
-      <button class="btn pri" type="submit" :disabled="busy">{{ isLogin ? "Sign in" : "Create account" }}</button>
+      <button class="btn pri" type="submit" :disabled="busy">{{ isLogin ? t("Sign in") : t("Create account") }}</button>
       <p class="muted small" style="text-align:center">
-        <template v-if="isLogin">New here? <RouterLink :to="{ name: 'register' }">Create a workspace</RouterLink></template>
-        <template v-else>Already have an account? <RouterLink :to="{ name: 'login' }">Sign in</RouterLink></template>
+        <template v-if="isLogin">{{ t("New here?") }} <RouterLink :to="{ name: 'register' }">{{ t("Create a workspace") }}</RouterLink></template>
+        <template v-else>{{ t("Already have an account?") }} <RouterLink :to="{ name: 'login' }">{{ t("Sign in") }}</RouterLink></template>
       </p>
     </form>
   </main>
@@ -59,7 +64,9 @@ import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppIcon from "../components/AppIcon.vue";
 import BrandMark from "../components/BrandMark.vue";
+import TrText from "../components/TrText.vue";
 import { post } from "../api.js";
+import { LANGUAGES, i18n, setLocale, t } from "../i18n.js";
 import { loadSession } from "../session.js";
 import { fail, toast } from "../utils.js";
 
@@ -68,7 +75,7 @@ const route = useRoute();
 const router = useRouter();
 const isLogin = computed(() => props.mode === "login");
 const invite = computed(() => route.query.invite || "");
-const heading = computed(() => (isLogin.value ? "Welcome back" : invite.value ? "Join your team" : "Create your workspace"));
+const heading = computed(() => t(isLogin.value ? "Welcome back" : invite.value ? "Join your team" : "Create your workspace"));
 const form = reactive({ name: "", workspace: "", email: "", password: "", password2: "" });
 // Only flag a mismatch once they've started typing the second password.
 const mismatch = computed(() => !isLogin.value && !!form.password2 && form.password2 !== form.password);
@@ -85,7 +92,7 @@ function startCooldown(seconds = 60) {
 
 async function submit() {
   if (!isLogin.value && form.password !== form.password2) {
-    fail(new Error(form.password2 ? "The passwords don’t match." : "Confirm your password."));
+    fail(new Error(t(form.password2 ? "The passwords don’t match." : "Confirm your password.")));
     document.getElementById("password2")?.focus();
     return;
   }
@@ -94,9 +101,9 @@ async function submit() {
     if (isLogin.value) await post("/auth/login", { email: form.email, password: form.password });
     else {
       const { password2, ...fields } = form;   // the confirmation stays in the browser
-      const r = await post("/auth/register", { ...fields, invite_token: invite.value || undefined });
+      const r = await post("/auth/register", { ...fields, language: i18n.locale, invite_token: invite.value || undefined });
       if (r.verify_required) {
-        pending.value = { email: r.email, sendFailed: !r.email_sent };
+        pending.value = { email: r.email, sendFailed: !r.email_sent, resends: 0 };
         startCooldown();
         busy.value = false;
         return;
@@ -105,7 +112,7 @@ async function submit() {
     await loadSession();
     router.push(route.query.next || "/");
   } catch (e) {
-    if (e.data?.code === "email_unverified") { pending.value = { email: e.data.email, sendFailed: false }; cooldown.value = 0; }
+    if (e.data?.code === "email_unverified") { pending.value = { email: e.data.email, sendFailed: false, resends: 0 }; cooldown.value = 0; }
     else fail(e);
   }
   busy.value = false;
@@ -116,6 +123,7 @@ async function resend() {
   try {
     await post("/auth/resend", { email: pending.value.email });
     pending.value.sendFailed = false;
+    pending.value.resends += 1;
     toast("Sent. Check your inbox.");
     startCooldown();
   } catch (e) { fail(e); if (e.status === 429) startCooldown(); }

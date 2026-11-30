@@ -1,18 +1,18 @@
 <template>
-  <nav class="settings-nav" aria-label="Admin">
-    <span class="nav-kicker"><AppIcon name="shield" size="16" />Platform admin</span>
+  <nav class="settings-nav" :aria-label="t('Admin')">
+    <span class="nav-kicker"><AppIcon name="shield" size="16" />{{ t("Platform admin") }}</span>
     <RouterLink v-for="s in sections" :key="s.name" :to="{ name: s.name }" :exact-active-class="s.exact ? 'active' : ''"
                 :active-class="s.exact ? '' : 'active'">
-      <AppIcon :name="s.icon" size="18" />{{ s.label }}
+      <AppIcon :name="s.icon" size="18" />{{ t(s.label) }}
     </RouterLink>
   </nav>
   <div class="settings-main">
     <main class="settings-body">
       <div class="settings-col">
         <header>
-          <span class="muted crumb">Admin · applies to every workspace</span>
-          <h1 style="margin-top:6px">{{ route.meta.title }}</h1>
-          <p class="muted lead">{{ route.meta.lead }}</p>
+          <span class="muted crumb">{{ t("Admin · applies to every workspace") }}</span>
+          <h1 style="margin-top:6px">{{ t(route.meta.title) }}</h1>
+          <p class="muted lead">{{ t(route.meta.lead) }}</p>
         </header>
         <RouterView />
       </div>

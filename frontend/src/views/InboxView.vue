@@ -1,30 +1,30 @@
 <template>
   <div class="inbox">
     <!-- Chat list -->
-    <section class="list" aria-label="Chats">
+    <section class="list" :aria-label="t('Chats')">
       <div class="list-head">
-        <h1 style="font-size:24px">Inbox</h1>
-        <label class="search"><AppIcon name="search" size="18" /><span class="sr">Search chats</span>
-          <input v-model="q" type="search" placeholder="Search name, number or message"></label>
-        <label for="conn" class="sr">Number</label>
+        <h1 style="font-size:24px">{{ t("Inbox") }}</h1>
+        <label class="search"><AppIcon name="search" size="18" /><span class="sr">{{ t("Search chats") }}</span>
+          <input v-model="q" type="search" :placeholder="t('Search name, number or message')"></label>
+        <label for="conn" class="sr">{{ t("Number") }}</label>
         <select id="conn" v-model="connectionId" class="select" style="min-height:40px;font-size:13px">
-          <option value="">All numbers</option>
+          <option value="">{{ t("All numbers") }}</option>
           <option v-for="c in connections" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
         </select>
-        <SegControl v-model="filter" tabs label="Filter chats" :options="filterOptions" />
+        <SegControl v-model="filter" tabs :label="t('Filter chats')" :options="filterOptions" />
       </div>
       <div class="list-body">
-        <div v-if="!chats.length" class="empty small">No chats here.</div>
+        <div v-if="!chats.length" class="empty small">{{ t("No chats here.") }}</div>
         <button v-for="c in chats" :key="c.id" type="button" class="chatrow" :class="{ on: c.id === chatId }"
-                :title="c.handoff_active && c.handoff_reason ? `Needs you: ${c.handoff_reason}` : undefined" @click="openChat(c.id)">
+                :title="c.handoff_active && c.handoff_reason ? t('Needs you:') + ' ' + c.handoff_reason : undefined" @click="openChat(c.id)">
           <span class="avatar" style="width:46px;height:46px" :style="{ background: colorFor(c.wa_id) }">{{ initials(c.contact_name || c.wa_id) }}</span>
           <span class="meta">
             <span class="l1"><b>{{ c.contact_name || phoneLabel(c.wa_id) }}</b>
               <span class="small" :style="{ color: c.unread_count ? 'var(--pri-tx)' : 'var(--mut)' }">{{ ago(c.last_message_at) }}</span></span>
             <span class="l2"><span class="prev" :style="c.unread_count ? 'color:var(--tx)' : ''">{{ c.last_message_preview }}</span>
               <span v-if="c.unread_count" class="badge" style="height:20px;min-width:20px;font-size:11px">{{ c.unread_count }}</span></span>
-            <span class="l3"><i :style="{ background: rowState(c).color }"></i><b :style="{ color: rowState(c).color }">{{ rowState(c).label }}</b>
-              <span>·</span><span>{{ c.agent_name || "Unassigned" }}</span><span>·</span><span>{{ c.connection_name }}</span></span>
+            <span class="l3"><i :style="{ background: rowState(c).color }"></i><b :style="{ color: rowState(c).color }">{{ t(rowState(c).label) }}</b>
+              <span>·</span><span>{{ c.agent_name || t("Unassigned") }}</span><span>·</span><span>{{ c.connection_name }}</span></span>
             <span v-if="c.handoff_active && c.handoff_reason" class="why">{{ c.handoff_reason }}</span>
           </span>
         </button>
@@ -32,25 +32,25 @@
     </section>
 
     <!-- Conversation -->
-    <section class="conv" aria-label="Conversation">
-      <div v-if="!detail" class="empty" style="margin:auto"><AppIcon name="inbox" size="26" /><h2>Pick a chat</h2>
-        <p>Conversations from your WhatsApp numbers show up here.</p></div>
+    <section class="conv" :aria-label="t('Conversation')">
+      <div v-if="!detail" class="empty" style="margin:auto"><AppIcon name="inbox" size="26" /><h2>{{ t("Pick a chat") }}</h2>
+        <p>{{ t("Conversations from your WhatsApp numbers show up here.") }}</p></div>
       <template v-else>
         <div class="conv-head">
           <div class="row-c"><span class="avatar" style="width:44px;height:44px" :style="{ background: colorFor(chat.wa_id) }">{{ initials(contactName) }}</span>
             <div><b style="font-size:16px;display:block">{{ contactName }}</b><span class="muted small">{{ phoneLabel(chat.wa_id) }} · {{ chat.connection_name }}</span></div></div>
           <div class="row-c">
-            <span class="chip info"><AppIcon name="spark" size="16" />{{ agentName }} · {{ chat.handoff_active ? "Paused" : MODE_LABEL[chat.mode] }}</span>
+            <span class="chip info"><AppIcon name="spark" size="16" />{{ agentName }} · {{ chat.handoff_active ? t("Paused") : t(MODE_LABEL[chat.mode]) }}</span>
             <template v-if="can('supervisor')">
-              <button v-if="chat.handoff_active" class="btn pri" type="button" @click="action('resume')">Resume agent</button>
-              <button v-else class="btn out" type="button" @click="action('takeover')"><AppIcon name="user" size="18" />Take over</button>
+              <button v-if="chat.handoff_active" class="btn pri" type="button" @click="action('resume')">{{ t("Resume agent") }}</button>
+              <button v-else class="btn out" type="button" @click="action('takeover')"><AppIcon name="user" size="18" />{{ t("Take over") }}</button>
             </template>
           </div>
         </div>
-        <p v-if="chat.opted_out" class="note" style="margin:12px 22px 0">This contact opted out. Agents won’t message them.</p>
+        <p v-if="chat.opted_out" class="note" style="margin:12px 22px 0">{{ t("This contact opted out. Agents won’t message them.") }}</p>
         <p v-if="chat.handoff_active && chat.handoff_reason" class="note needs-note" role="status" style="margin:12px 22px 0">
           <AppIcon name="alert" size="18" />
-          <span><b>Needs you:</b> {{ chat.handoff_reason }}. The customer hasn’t been sent anything. Reply below, or resume the agent.</span>
+          <span><b>{{ t("Needs you:") }}</b> {{ chat.handoff_reason }}. {{ t("The customer hasn’t been sent anything. Reply below, or resume the agent.") }}</span>
         </p>
 
         <div ref="thread" class="thread">
@@ -60,21 +60,21 @@
             <div v-else-if="item.m.direction === 'in'" class="b-in"><div>{{ item.m.text }}</div><span class="b-meta">{{ clock(item.m.created_at) }}</span></div>
             <div v-else-if="item.m.status === 'draft'" class="draft">
               <div class="row-sb">
-                <b class="draft-title"><AppIcon name="spark" size="16" />Draft from {{ item.m.agent_name || "agent" }}</b>
-                <span v-if="item.m.sources.length" class="muted small">from {{ item.m.sources[0].file }} · {{ item.m.sources[0].locator }}</span>
+                <b class="draft-title"><AppIcon name="spark" size="16" />{{ t("Draft from {name}", { name: item.m.agent_name || t("agent") }) }}</b>
+                <span v-if="item.m.sources.length" class="muted small">{{ t("from {file}", { file: item.m.sources[0].file }) }} · {{ item.m.sources[0].locator }}</span>
               </div>
               <span v-if="item.m.error" class="chip warn">{{ item.m.error }}</span>
-              <label class="sr" :for="`dr-${item.m.id}`">Draft text</label>
+              <label class="sr" :for="`dr-${item.m.id}`">{{ t("Draft text") }}</label>
               <textarea :id="`dr-${item.m.id}`" v-model="drafts[item.m.id]" rows="3" :readonly="!can('supervisor')"></textarea>
               <div v-if="can('supervisor')" class="row-c" style="justify-content:flex-end;flex-wrap:wrap">
-                <button class="btn out" type="button" @click="discard(item.m)">Discard</button>
-                <button class="btn pri" type="button" @click="approve(item.m)"><AppIcon name="check" size="18" />Approve &amp; send</button>
+                <button class="btn out" type="button" @click="discard(item.m)">{{ t("Discard") }}</button>
+                <button class="btn pri" type="button" @click="approve(item.m)"><AppIcon name="check" size="18" />{{ t("Approve & send") }}</button>
               </div>
             </div>
             <div v-else class="b-out" :class="{ failed: item.m.status === 'failed' }">
               <div>{{ item.m.text }}</div>
               <span class="b-meta"><AppIcon v-if="item.m.author === 'agent'" name="spark" size="16" />
-                {{ item.m.status === "failed" ? "Failed: " + (item.m.error || "") : "Sent by " + (item.m.author === "human" ? item.m.user_name || "teammate" : item.m.agent_name || "agent") }}
+                {{ item.m.status === "failed" ? t("Failed: {error}", { error: item.m.error || "" }) : t("Sent by {name}", { name: item.m.author === "human" ? item.m.user_name || t("teammate") : item.m.agent_name || t("agent") }) }}
                 · {{ clock(item.m.created_at) }}</span>
             </div>
           </template>
@@ -82,51 +82,51 @@
 
         <div v-if="can('supervisor')" class="reply-wrap">
           <form class="composer reply" @submit.prevent="sendReply">
-            <label for="reply-text" class="sr">Reply as yourself</label>
-            <textarea id="reply-text" v-model="reply" rows="1" placeholder="Reply as yourself…" @keydown.enter.exact.prevent="sendReply"
+            <label for="reply-text" class="sr">{{ t("Reply as yourself") }}</label>
+            <textarea id="reply-text" v-model="reply" rows="1" :placeholder="t('Reply as yourself…')" @keydown.enter.exact.prevent="sendReply"
                       @focus="typing = true" @blur="typing = false"></textarea>
-            <button type="button" class="btn out" @click="askAgent"><AppIcon name="spark" size="16" />Ask agent</button>
-            <button type="submit" class="btn pri round" aria-label="Send"><AppIcon name="send" /></button>
+            <button type="button" class="btn out" @click="askAgent"><AppIcon name="spark" size="16" />{{ t("Ask agent") }}</button>
+            <button type="submit" class="btn pri round" :aria-label="t('Send')"><AppIcon name="send" /></button>
           </form>
         </div>
       </template>
     </section>
 
     <!-- Details -->
-    <aside v-if="detail" class="details" aria-label="Chat details">
+    <aside v-if="detail" class="details" :aria-label="t('Chat details')">
       <div class="profile">
         <span class="avatar" style="width:72px;height:72px;font-size:24px" :style="{ background: colorFor(chat.wa_id) }">{{ initials(contactName) }}</span>
-        <b style="font-size:17px">{{ contactName }}</b><span class="muted small">Customer since {{ dateOnly(chat.contact_since) }}</span>
+        <b style="font-size:17px">{{ contactName }}</b><span class="muted small">{{ t("Customer since {date}", { date: dateOnly(chat.contact_since) }) }}</span>
         <div class="pills" style="justify-content:center">
-          <span v-for="t in chat.tags" :key="t" class="chip info">{{ t }}</span>
-          <span v-if="!chat.tags.length" class="muted small">No tags</span>
+          <span v-for="tag in chat.tags" :key="tag" class="chip info">{{ tag }}</span>
+          <span v-if="!chat.tags.length" class="muted small">{{ t("No tags") }}</span>
         </div>
       </div>
-      <div class="col-10"><span class="cap">Handled by</span>
-        <label for="d-agent" class="sr">Agent</label>
+      <div class="col-10"><span class="cap">{{ t("Handled by") }}</span>
+        <label for="d-agent" class="sr">{{ t("Agent") }}</label>
         <select id="d-agent" class="select" :value="chat.agent_id ?? ''" :disabled="!can('supervisor')"
                 @change="patchChat({ agent_id: $event.target.value ? Number($event.target.value) : null })">
-          <option value="">No agent</option>
+          <option value="">{{ t("No agent") }}</option>
           <option v-for="a in agents" :key="a.id" :value="a.id">{{ a.name }}</option>
         </select></div>
-      <div class="col-10"><span class="cap">Reply mode</span>
-        <SegControl :model-value="chat.mode" label="Reply mode" :disabled="!can('supervisor')" :options="modeOptions"
+      <div class="col-10"><span class="cap">{{ t("Reply mode") }}</span>
+        <SegControl :model-value="chat.mode" :label="t('Reply mode')" :disabled="!can('supervisor')" :options="modeOptions"
                     @update:model-value="(v) => patchChat({ mode: v })" />
-        <span class="hint">{{ MODE_HINT[chat.mode] }}</span></div>
-      <div><span class="cap">Rules</span>
+        <span class="hint">{{ t(MODE_HINT[chat.mode]) }}</span></div>
+      <div><span class="cap">{{ t("Rules") }}</span>
         <div v-for="r in RULES" :key="r.key" class="toggle-row">
-          <div><b>{{ r.label }}</b><span v-if="r.hint" class="hint">{{ r.hint }}</span></div>
+          <div><b>{{ t(r.label) }}</b><span v-if="r.hint" class="hint">{{ t(r.hint) }}</span></div>
           <ToggleSwitch :model-value="chat.rules[r.key]" :label="r.label" :disabled="!can('supervisor')"
                         @update:model-value="(v) => patchChat({ rules: { [r.key]: v } })" />
         </div></div>
       <div class="stats">
-        <span class="cap">This chat</span>
-        <div class="row-sb"><span class="muted">Agent replies</span><b>{{ detail.stats.agent_replies || 0 }}</b></div>
-        <div class="row-sb"><span class="muted">Drafts approved</span><b>{{ detail.stats.drafts_approved || 0 }}</b></div>
-        <div class="row-sb"><span class="muted">First message</span><b>{{ dateOnly(detail.stats.first_message) }}</b></div>
+        <span class="cap">{{ t("This chat") }}</span>
+        <div class="row-sb"><span class="muted">{{ t("Agent replies") }}</span><b>{{ detail.stats.agent_replies || 0 }}</b></div>
+        <div class="row-sb"><span class="muted">{{ t("Drafts approved") }}</span><b>{{ detail.stats.drafts_approved || 0 }}</b></div>
+        <div class="row-sb"><span class="muted">{{ t("First message") }}</span><b>{{ dateOnly(detail.stats.first_message) }}</b></div>
       </div>
-      <button v-if="can('supervisor')" class="btn link" type="button" @click="applyAll">Apply agent &amp; mode to the whole number →</button>
-      <button v-if="can('supervisor')" class="btn danger" type="button" @click="deleteChat">Delete chat</button>
+      <button v-if="can('supervisor')" class="btn link" type="button" @click="applyAll">{{ t("Apply agent & mode to the whole number →") }}</button>
+      <button v-if="can('supervisor')" class="btn danger" type="button" @click="deleteChat">{{ t("Delete chat") }}</button>
     </aside>
   </div>
 </template>
@@ -139,7 +139,8 @@ import SegControl from "../components/SegControl.vue";
 import ToggleSwitch from "../components/ToggleSwitch.vue";
 import { del, get, patch, post } from "../api.js";
 import { can } from "../session.js";
-import { ask, ago, clock, colorFor, dateOnly, fail, initials, signals, toast } from "../utils.js";
+import { t } from "../i18n.js";
+import { ask, ago, clock, colorFor, dateOnly, dayLabel, fail, initials, signals, toast } from "../utils.js";
 
 const MODE_LABEL = { auto: "Auto", draft: "Draft", off: "Off" };
 const MODE_HINT = { auto: "The agent replies on its own.", draft: "The agent writes a draft; you approve it before it’s sent.", off: "The agent stays quiet. You reply manually." };
@@ -167,20 +168,20 @@ let lastSig = "";
 
 const filterOptions = computed(() => [
   { value: "all", label: "All" },
-  { value: "drafts", label: `Drafts${counts.value.drafts ? " " + counts.value.drafts : ""}` },
-  { value: "needs_you", label: `Needs you${counts.value.needs_you ? " " + counts.value.needs_you : ""}` },
+  { value: "drafts", label: t("Drafts") + (counts.value.drafts ? " " + counts.value.drafts : "") },
+  { value: "needs_you", label: t("Needs you") + (counts.value.needs_you ? " " + counts.value.needs_you : "") },
 ]);
 const chat = computed(() => detail.value?.chat);
 // WhatsApp privacy IDs ("…@lid") are not phone numbers: don't show them as "+2101…".
-const phoneLabel = (id) => (String(id || "").includes("@") ? "Private number" : "+" + id);
+const phoneLabel = (id) => (String(id || "").includes("@") ? t("Private number") : "+" + id);
 const contactName = computed(() => chat.value?.contact_name || phoneLabel(chat.value?.wa_id));
-const agentName = computed(() => agents.value.find((a) => a.id === chat.value?.agent_id)?.name || "No agent");
+const agentName = computed(() => agents.value.find((a) => a.id === chat.value?.agent_id)?.name || t("No agent"));
 const timeline = computed(() => {
   const out = [];
   let lastDay = "";
   for (const m of detail.value?.messages || []) {
     const d = new Date(m.created_at).toDateString();
-    if (d !== lastDay) { out.push({ key: "d" + d, day: d === new Date().toDateString() ? "Today" : d }); lastDay = d; }
+    if (d !== lastDay) { out.push({ key: "d" + d, day: d === new Date().toDateString() ? t("Today") : dayLabel(m.created_at) }); lastDay = d; }
     out.push({ key: m.id, m });
   }
   return out;
@@ -225,7 +226,7 @@ async function patchChat(body) {
   try { await patch(`/inbox/chats/${chatId.value}`, body); await refreshAll(); } catch (e) { fail(e); }
 }
 async function deleteChat() {
-  if (!(await ask(`Delete the chat with ${contactName.value}? All its messages are removed from Agentry. Nothing is deleted on the customer's phone.`,
+  if (!(await ask(t("Delete the chat with {name}? All its messages are removed from Agentry. Nothing is deleted on the customer’s phone.", { name: contactName.value }),
     { title: "Delete chat", ok: "Delete", danger: true }))) return;
   try {
     await del(`/inbox/chats/${chatId.value}`);
@@ -248,9 +249,9 @@ async function discard(m) {
   try { await post(`/inbox/messages/${m.id}/discard`); delete drafts[m.id]; await refreshAll(); } catch (e) { fail(e); }
 }
 async function sendReply() {
-  const t = reply.value.trim();
-  if (!t) return;
-  try { await post(`/inbox/chats/${chatId.value}/messages`, { text: t }); reply.value = ""; await refreshAll(); } catch (e) { fail(e); }
+  const typed = reply.value.trim();
+  if (!typed) return;
+  try { await post(`/inbox/chats/${chatId.value}/messages`, { text: typed }); reply.value = ""; await refreshAll(); } catch (e) { fail(e); }
 }
 async function askAgent() {
   try { await post(`/inbox/chats/${chatId.value}/ask-agent`); await refreshAll(); } catch (e) { fail(e); }

@@ -1,23 +1,23 @@
 <template>
   <template v-if="data">
     <div class="ad-stats">
-      <div v-for="s in stats" :key="s.label" class="ad-stat"><b>{{ s.value }}</b><span>{{ s.label }}</span></div>
+      <div v-for="s in stats" :key="s.label" class="ad-stat"><b>{{ s.value }}</b><span>{{ t(s.label) }}</span></div>
     </div>
 
-    <SettingsGroup title="Setup" desc="What every workspace relies on.">
+    <SettingsGroup :title="t('Setup')" :desc="t('What every workspace relies on.')">
       <div v-for="c in checks" :key="c.title" class="srow">
-        <div class="lbl"><b>{{ c.title }}</b><span class="hint">{{ c.ok ? c.okText : c.todo }}</span></div>
+        <div class="lbl"><b>{{ t(c.title) }}</b><span class="hint">{{ t(c.ok ? c.okText : c.todo) }}</span></div>
         <div class="ctl" style="flex-direction:row;align-items:center;gap:10px">
-          <span class="chip" :class="c.ok ? 'ok' : c.optional ? 'muted' : 'warn'">{{ c.ok ? "Ready" : c.optional ? "Optional" : "To do" }}</span>
-          <RouterLink class="btn out" :to="{ name: c.to }">{{ c.ok ? "Edit" : "Set up" }}</RouterLink>
+          <span class="chip" :class="c.ok ? 'ok' : c.optional ? 'muted' : 'warn'">{{ c.ok ? t("Ready") : c.optional ? t("Optional") : t("To do") }}</span>
+          <RouterLink class="btn out" :to="{ name: c.to }">{{ c.ok ? t("Edit") : t("Set up") }}</RouterLink>
         </div>
       </div>
     </SettingsGroup>
 
-    <SettingsGroup title="Newest workspaces" :desc="`Showing ${data.workspaces.length} of ${data.stats.workspaces}.`">
+    <SettingsGroup :title="t('Newest workspaces')" :desc="`Showing ${data.workspaces.length} of ${data.stats.workspaces}.`">
       <div class="tbl-wrap" style="border:0;border-radius:0">
         <table class="tbl">
-          <thead><tr><th>Workspace</th><th>Owner</th><th>People</th><th>Numbers</th><th>Created</th></tr></thead>
+          <thead><tr><th>{{ t("Workspace") }}</th><th>{{ t("Owner") }}</th><th>{{ t("People") }}</th><th>{{ t("Numbers") }}</th><th>{{ t("Created") }}</th></tr></thead>
           <tbody>
             <tr v-for="w in data.workspaces" :key="w.id">
               <td><b>{{ w.name }}</b></td><td>{{ w.owner || "—" }}</td><td>{{ w.users }}</td><td>{{ w.numbers }}</td>
@@ -55,7 +55,7 @@ const checks = computed(() => {
     { title: "Email", ok: c.email, to: "admin-email", okText: c.verification ? "Confirmation emails are on." : "Ready to send confirmation emails.",
       todo: c.verification_wanted ? "Needed for email confirmation. Until then, new accounts are confirmed automatically." : "Needed to confirm new accounts’ emails." },
     { title: "Sign-up", ok: true, to: "admin-signup",
-      okText: `${c.registration_open ? "Anyone can create an account" : "Sign-ups are closed"}${c.verification ? ", after confirming their email." : "."}` },
+      okText: !c.registration_open ? "Sign-ups are closed." : c.verification ? "Anyone can create an account, after confirming their email." : "Anyone can create an account." },
   ];
 });
 onMounted(async () => { try { data.value = await get("/admin/overview"); } catch (e) { fail(e); } });

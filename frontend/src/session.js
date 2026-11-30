@@ -1,6 +1,7 @@
 // Who is signed in. One reactive object shared by every component.
 import { reactive } from "vue";
-import { get, post, setCsrf } from "./api.js";
+import { get, patch, post, setCsrf } from "./api.js";
+import { i18n, setLocale } from "./i18n.js";
 
 const ROLES = ["viewer", "supervisor", "admin", "owner"];
 
@@ -18,6 +19,7 @@ export async function loadSession() {
     session.user = me.user;
     session.workspace = me.workspace;
     session.setup = me.setup;
+    if (me.user?.language) setLocale(me.user.language);   // each person's own choice follows them across devices
   } catch {
     session.user = null;
     session.workspace = null;
@@ -35,6 +37,15 @@ export async function logout() {
   try { await post("/auth/logout"); } finally {
     session.user = null;
     session.workspace = null;
+  }
+}
+
+/** Switch the interface language now; remember it on the account when signed in. */
+export async function setLanguage(code) {
+  setLocale(code);
+  if (session.user) {
+    await patch("/me/language", { language: i18n.locale });
+    session.user.language = i18n.locale;
   }
 }
 

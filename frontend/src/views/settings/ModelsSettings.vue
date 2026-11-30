@@ -1,77 +1,77 @@
 <template>
   <template v-if="ready">
-    <SettingsGroup title="Model source" desc="Where your agents’ replies come from.">
-      <div class="grid2" style="padding:16px" role="radiogroup" aria-label="Model source">
-        <label class="opt"><span class="tile"><AppIcon name="spark" /></span><span class="body"><b>Platform default</b>
-          <span class="d">Included in your plan. No key needed.</span></span>
+    <SettingsGroup :title="t('Model source')" :desc="t('Where your agents’ replies come from.')">
+      <div class="grid2" style="padding:16px" role="radiogroup" :aria-label="t('Model source')">
+        <label class="opt"><span class="tile"><AppIcon name="spark" /></span><span class="body"><b>{{ t("Platform default") }}</b>
+          <span class="d">{{ t("Included in your plan. No key needed.") }}</span></span>
           <input v-model="form.source" type="radio" value="platform" :disabled="!admin"></label>
-        <label class="opt"><span class="tile"><AppIcon name="key" /></span><span class="body"><b>Your own API key</b>
-          <span class="d">Use a provider below. Billed by them.</span></span>
+        <label class="opt"><span class="tile"><AppIcon name="key" /></span><span class="body"><b>{{ t("Your own API key") }}</b>
+          <span class="d">{{ t("Use a provider below. Billed by them.") }}</span></span>
           <input v-model="form.source" type="radio" value="byok" :disabled="!admin"></label>
       </div>
     </SettingsGroup>
 
-    <SettingsGroup title="Providers" desc="Connect one or more. Keys are encrypted and only the last 4 characters are shown.">
+    <SettingsGroup :title="t('Providers')" :desc="t('Connect one or more. Keys are encrypted and only the last 4 characters are shown.')">
       <div v-for="p in providers" :key="p.id" class="prow">
         <div class="row-c">
           <span class="tile" :style="{ background: COLORS[p.id] }">{{ p.label[0] }}</span>
           <div class="who">
-            <b class="row-c" style="gap:8px">{{ p.label }}<span v-if="p.connected" class="chip ok dot">Connected</span></b>
+            <b class="row-c" style="gap:8px">{{ p.label }}<span v-if="p.connected" class="chip ok dot">{{ t("Connected") }}</span></b>
             <span class="hint">{{ providerHint(p) }}</span>
           </div>
-          <button v-if="admin" class="btn" :class="{ out: p.connected }" type="button" @click="toggle(p.id)">{{ p.connected ? "Manage" : "Connect" }}</button>
+          <button v-if="admin" class="btn" :class="{ out: p.connected }" type="button" @click="toggle(p.id)">{{ p.connected ? t("Manage") : t("Connect") }}</button>
         </div>
         <div v-if="openPanel === p.id" class="panel">
-          <div class="field"><label :for="`k-${p.id}`">API key</label>
+          <div class="field"><label :for="`k-${p.id}`">{{ t("API key") }}</label>
             <div class="row-c wrap">
               <input :id="`k-${p.id}`" v-model="keyDraft.api_key" class="input grow-input" type="password"
-                     :placeholder="p.connected ? 'Leave blank to keep the current key' : 'Paste your key'">
-              <button v-if="p.connected" class="btn" type="button" @click="test(p.id)">Test</button>
+                     :placeholder="p.connected ? t('Leave blank to keep the current key') : t('Paste your key')">
+              <button v-if="p.connected" class="btn" type="button" @click="test(p.id)">{{ t("Test") }}</button>
             </div>
             <span class="hint" :style="{ color: testResult.color }">{{ testResult.text }}</span></div>
-          <div class="field"><label :for="`b-${p.id}`">Base URL {{ p.id === "openai_compatible" ? "(required)" : "(optional)" }}</label>
-            <input :id="`b-${p.id}`" v-model="keyDraft.base_url" class="input" placeholder="https://…/v1"></div>
+          <div class="field"><label :for="`b-${p.id}`">{{ p.id === "openai_compatible" ? t("Base URL (required)") : t("Base URL (optional)") }}</label>
+            <input :id="`b-${p.id}`" v-model="keyDraft.base_url" class="input" :placeholder="t('https://…/v1')"></div>
           <div class="row-sb">
-            <button v-if="p.connected" class="btn link err" type="button" @click="removeKey(p.id)">Remove key</button><span v-else></span>
-            <button class="btn pri" type="button" @click="saveKey(p.id)">Save key</button>
+            <button v-if="p.connected" class="btn link err" type="button" @click="removeKey(p.id)">{{ t("Remove key") }}</button><span v-else></span>
+            <button class="btn pri" type="button" @click="saveKey(p.id)">{{ t("Save key") }}</button>
           </div>
         </div>
       </div>
     </SettingsGroup>
 
-    <SettingsGroup title="Workspace model" desc="Used by every agent unless it has its own model below.">
-      <SettingsRow title="Provider & model" desc="Choose from the models your key can use, or pick “Other” and type any model name.">
+    <SettingsGroup :title="t('Workspace model')" :desc="t('Used by every agent unless it has its own model below.')">
+      <SettingsRow :title="t('Provider & model')" :desc="t('Choose from the models your key can use, or pick “Other” and type any model name.')">
         <div class="row-c wrap">
-          <select v-model="form.provider" class="select" style="width:180px" aria-label="Provider" :disabled="!admin">
+          <select v-model="form.provider" class="select" style="width:180px" :aria-label="t('Provider')" :disabled="!admin">
             <option v-for="p in providers" :key="p.id" :value="p.id">{{ p.label }}</option></select>
           <ModelPicker v-model="form.model" :models="models[form.provider] || []" :loading="loadingModels[form.provider]"
-                       label="Model" :disabled="!admin" style="width:300px" />
+                       :label="t('Model')" :disabled="!admin" style="width:300px" />
         </div>
         <span v-if="modelErrors[form.provider]" class="hint" style="color:var(--err)">{{ modelErrors[form.provider] }}</span>
       </SettingsRow>
-      <SettingsRow title="Creativity" desc="Lower gives more consistent, factual replies.">
-        <div class="slider"><div class="row-sb"><label for="temperature" class="muted small">Precise ↔ Creative</label>
+      <SettingsRow :title="t('Creativity')" :desc="t('Lower gives more consistent, factual replies.')">
+        <div class="slider"><div class="row-sb"><label for="temperature" class="muted small">{{ t("Precise ↔ Creative") }}</label>
           <b style="color:var(--pri-tx)">{{ form.temperature }}</b></div>
           <input id="temperature" v-model.number="form.temperature" type="range" min="0" max="1" step="0.1" style="accent-color:var(--glow)" :disabled="!admin"></div>
       </SettingsRow>
-      <SettingsRow title="Max reply length" desc="In tokens. WhatsApp replies are best kept short.">
-        <input v-model.number="form.max_tokens" class="input" type="number" min="50" max="4000" style="width:140px" aria-label="Max reply tokens" :disabled="!admin">
+      <SettingsRow :title="t('Max reply length')" :desc="t('In tokens. WhatsApp replies are best kept short.')">
+        <input v-model.number="form.max_tokens" class="input" type="number" min="50" max="4000" style="width:140px" :aria-label="t('Max reply tokens')" :disabled="!admin">
       </SettingsRow>
-      <SettingsRow title="Fallback to platform default" desc="If your key fails or runs out of quota, keep replying.">
-        <ToggleSwitch v-model="form.fallback" label="Fallback to platform default" :disabled="!admin" />
+      <SettingsRow :title="t('Fallback to platform default')" :desc="t('If your key fails or runs out of quota, keep replying.')">
+        <ToggleSwitch v-model="form.fallback" :label="t('Fallback to platform default')" :disabled="!admin" />
       </SettingsRow>
     </SettingsGroup>
 
-    <SettingsGroup title="Per-agent model" desc="Optional — e.g. a cheaper model for FAQs, a stronger one for sales.">
+    <SettingsGroup :title="t('Per-agent model')" :desc="t('Optional — e.g. a cheaper model for FAQs, a stronger one for sales.')">
       <div v-for="a in form.agents" :key="a.id" class="srow">
         <div class="lbl" style="flex-direction:row;align-items:center;gap:10px">
           <span class="tile agent-tile" :style="{ background: a.color }">{{ a.name[0] }}</span><b>{{ a.name }}</b></div>
         <div class="ctl" style="flex-direction:row;gap:8px">
-          <select v-model="a.provider" class="select" style="width:170px" :aria-label="`Provider for ${a.name}`" :disabled="!admin">
-            <option value="">Workspace model</option>
+          <select v-model="a.provider" class="select" style="width:170px" :aria-label="t('Provider for {name}', { name: a.name })" :disabled="!admin">
+            <option value="">{{ t("Workspace model") }}</option>
             <option v-for="p in providers.filter((x) => x.connected)" :key="p.id" :value="p.id">{{ p.label }}</option></select>
           <ModelPicker v-if="a.provider" v-model="a.model" :models="models[a.provider] || []" :loading="loadingModels[a.provider]"
-                       :label="`Model for ${a.name}`" :disabled="!admin" style="width:240px" />
+                       :label="t('Model for {name}', { name: a.name })" :disabled="!admin" style="width:240px" />
         </div>
       </div>
     </SettingsGroup>
@@ -90,6 +90,7 @@ import ToggleSwitch from "../../components/ToggleSwitch.vue";
 import { useSettingsForm } from "../../composables/useSettingsForm.js";
 import { del, get, patch, post, put } from "../../api.js";
 import { can } from "../../session.js";
+import { t, tn } from "../../i18n.js";
 import { ask, ago, fail, signals, toast } from "../../utils.js";
 
 const COLORS = { openai: "#10A37F", anthropic: "#D97757", gemini: "#4285F4", deepseek: "#4D6BFE", qwen: "#7C5CFF", openai_compatible: "#5B6573" };
@@ -106,7 +107,7 @@ async function loadModels(id, fresh = false) {
   loadingModels[id] = true;
   modelErrors[id] = "";
   try { models[id] = (await get(`/settings/providers/${id}/models`, fresh ? { fresh: 1 } : undefined)).models; }
-  catch (e) { modelErrors[id] = `Couldn't load the model list (${e.message}). You can still type a model name.`; models[id] = []; }
+  catch (e) { modelErrors[id] = t("Couldn’t load the model list ({error}). You can still type a model name.", { error: e.message }); models[id] = []; }
   finally { loadingModels[id] = false; }
 }
 const openPanel = ref(null);
@@ -134,8 +135,8 @@ const { form, dirty, saving, save, discard, ready, reload } = useSettingsForm(
 );
 
 function providerHint(p) {
-  if (p.connected) return `Key ••••${p.last4}${p.verified_at ? " · verified " + ago(p.verified_at) : " · not tested"}`;
-  return p.id === "openai_compatible" ? "Azure, OpenRouter, Ollama, vLLM…" : "";
+  if (p.connected) return `${t("Key")} ••••${p.last4} · ${p.verified_at ? t("verified {when}", { when: ago(p.verified_at) }) : t("not tested")}`;
+  return p.id === "openai_compatible" ? t("Azure, OpenRouter, Ollama, vLLM…") : "";
 }
 function toggle(id) {
   openPanel.value = openPanel.value === id ? null : id;
@@ -157,7 +158,7 @@ async function saveKey(id) {
     keyDraft.api_key = "";
     if (r.switched) {
       // First real key: the workspace now answers with it (the API switched "Platform default" → this key).
-      toast(`Key saved. Agents now answer with ${providers.value.find((p) => p.id === id)?.label || id}${r.settings.model ? " · " + r.settings.model : ""}. Change the model below if you prefer another.`);
+      toast(t("Key saved. Agents now answer with {model}. Change the model below if you prefer another.", { model: (providers.value.find((p) => p.id === id)?.label || id) + (r.settings.model ? " · " + r.settings.model : "") }));
       await reload();
       signals.setup++;
     } else {
@@ -168,12 +169,12 @@ async function saveKey(id) {
   } catch (e) { fail(e); }
 }
 async function test(id) {
-  testResult.text = "Testing…"; testResult.color = "";
+  testResult.text = t("Testing…"); testResult.color = "";
   try {
     const r = await post(`/settings/providers/${id}/test`);
     models[id] = r.models;
     modelErrors[id] = "";
-    testResult.text = `✓ Verified · ${r.models.length} models available`; testResult.color = "var(--ok)";
+    testResult.text = "✓ " + t("Verified") + " · " + tn(r.models.length, "{n} models available"); testResult.color = "var(--ok)";
     if (r.model_selected) { await reload(); signals.setup++; } else refreshProviders();
   } catch (e) { testResult.text = e.message; testResult.color = "var(--err)"; }
 }

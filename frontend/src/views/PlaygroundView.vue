@@ -1,30 +1,30 @@
 <template>
   <main class="main fill">
     <Teleport defer to="#side-extra">
-      <div class="recent" aria-label="Recent chats">
-        <span class="muted small recent-title">Recent chats</span>
+      <div class="recent" :aria-label="t('Recent chats')">
+        <span class="muted small recent-title">{{ t("Recent chats") }}</span>
         <div v-for="s in sessions" :key="s.id" class="recent-item" :class="{ on: s.id === sessionId }">
           <a href="#" @click.prevent="open(s.id)">{{ s.title }}</a>
-          <button type="button" class="recent-del" :aria-label="`Delete chat: ${s.title}`" title="Delete chat" @click="removeSession(s)">
+          <button type="button" class="recent-del" :aria-label="t('Delete chat: {name}', { name: s.title })" :title="t('Delete chat')" @click="removeSession(s)">
             <AppIcon name="trash" size="16" /></button>
         </div>
-        <span v-if="!sessions.length" class="muted small" style="padding:0 14px">No chats yet</span>
+        <span v-if="!sessions.length" class="muted small" style="padding:0 14px">{{ t("No chats yet") }}</span>
       </div>
     </Teleport>
 
     <div class="topbar" style="padding:12px 24px;border-bottom:0">
       <div class="row-c">
-        <label for="agent" class="sr">Agent</label>
+        <label for="agent" class="sr">{{ t("Agent") }}</label>
         <select id="agent" v-model="agentId" class="select agent-select">
           <option v-for="a in agents" :key="a.id" :value="a.id">{{ a.name }}</option>
         </select>
-        <span class="chip dot">Test chat · not sent to WhatsApp</span>
+        <span class="chip dot">{{ t("Test chat · not sent to WhatsApp") }}</span>
       </div>
       <div class="row-c">
-        <RouterLink class="btn out" :to="{ name: 'settings-agents' }">Agent details</RouterLink>
+        <RouterLink class="btn out" :to="{ name: 'settings-agents' }">{{ t("Agent details") }}</RouterLink>
         <button v-if="sessionId" class="btn out" type="button" @click="removeSession(sessions.find((s) => s.id === sessionId) || { id: sessionId, title: 'this chat' })">
-          <AppIcon name="trash" size="18" />Delete</button>
-        <button class="btn pri" type="button" @click="newChat"><AppIcon name="plus" size="18" />New chat</button>
+          <AppIcon name="trash" size="18" />{{ t("Delete") }}</button>
+        <button class="btn pri" type="button" @click="newChat"><AppIcon name="plus" size="18" />{{ t("New chat") }}</button>
       </div>
     </div>
 
@@ -32,10 +32,10 @@
       <div class="chat-col">
         <div v-if="!messages.length" class="empty">
           <span class="tile big-tile"><AppIcon name="spark" size="26" /></span>
-          <h2>Test an agent before it talks to customers</h2>
-          <p>Ask a question your customers would ask. Answers use the agent’s knowledge files.</p>
+          <h2>{{ t("Test an agent before it talks to customers") }}</h2>
+          <p>{{ t("Ask a question your customers would ask. Answers use the agent’s knowledge files.") }}</p>
           <div class="pills" style="justify-content:center;margin-top:6px">
-            <button v-for="s in suggestions" :key="s" class="pill" type="button" @click="text = s">{{ s }}</button>
+            <button v-for="s in suggestions" :key="s" class="pill" type="button" @click="text = t(s)">{{ t(s) }}</button>
           </div>
         </div>
 
@@ -52,7 +52,7 @@
                   <span v-for="(s, i) in m.sources" :key="i" class="chip muted">{{ s.file }} · {{ s.locator }}</span>
                 </div>
                 <div class="acts">
-                  <button type="button" @click="copy(m.text)">Copy</button>
+                  <button type="button" @click="copy(m.text)">{{ t("Copy") }}</button>
                   <span v-if="m.meta?.model" class="muted small model-tag">{{ m.meta.model }}</span>
                 </div>
               </template>
@@ -65,18 +65,18 @@
     <div class="composer-wrap">
       <div class="composer-col">
         <form class="composer" @submit.prevent="send">
-          <label for="input" class="sr">Message</label>
+          <label for="input" class="sr">{{ t("Message") }}</label>
           <textarea id="input" v-model="text" rows="2" :placeholder="placeholder" @keydown.enter.exact.prevent="send"></textarea>
           <div class="composer-row">
             <div class="pills">
               <button type="button" class="pill" :aria-pressed="String(useKnowledge)" @click="useKnowledge = !useKnowledge">
-                <AppIcon name="book" size="16" /> Knowledge {{ useKnowledge ? "on" : "off" }}</button>
+                <AppIcon name="book" size="16" /> {{ useKnowledge ? t("Knowledge on") : t("Knowledge off") }}</button>
               <span class="chip muted"><AppIcon name="spark" size="16" />{{ currentAgent?.active_model || "—" }}</span>
             </div>
-            <button class="btn pri round" type="submit" aria-label="Send" :disabled="sending || !text.trim()"><AppIcon name="send" /></button>
+            <button class="btn pri round" type="submit" :aria-label="t('Send')" :disabled="sending || !text.trim()"><AppIcon name="send" /></button>
           </div>
         </form>
-        <span class="muted small" style="text-align:center">Answers come from this agent’s knowledge files. Check before sending to customers.</span>
+        <span class="muted small" style="text-align:center">{{ t("Answers come from this agent’s knowledge files. Check before sending to customers.") }}</span>
       </div>
     </div>
   </main>
@@ -87,6 +87,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import AppIcon from "../components/AppIcon.vue";
 import { del, get, post } from "../api.js";
 import { renderMarkdown } from "../markdown.js";
+import { t } from "../i18n.js";
 import { ask, copy, fail, toast } from "../utils.js";
 
 const suggestions = ["What’s your return policy?", "Do you ship to my city?", "Write a short promo for this week"];
@@ -102,7 +103,7 @@ const scroller = ref(null);
 let keySeq = 0;
 
 const currentAgent = computed(() => agents.value.find((a) => a.id === agentId.value));
-const placeholder = computed(() => (currentAgent.value ? `Ask ${currentAgent.value.name} anything, or tell it what to do…` : "Ask anything…"));
+const placeholder = computed(() => (currentAgent.value ? t("Ask {name} anything, or tell it what to do…", { name: currentAgent.value.name }) : t("Ask anything…")));
 
 const scrollDown = () => nextTick(() => { if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight; });
 const withKey = (m) => ({ ...m, key: ++keySeq });
@@ -122,7 +123,7 @@ async function open(id) {
 function newChat() { sessionId.value = null; messages.value = []; }
 
 async function removeSession(s) {
-  if (!(await ask(`Delete “${s.title}”? Its messages are removed.`, { title: "Delete chat", ok: "Delete", danger: true }))) return;
+  if (!(await ask(t("Delete “{title}”? Its messages are removed.", { title: s.title }), { title: "Delete chat", ok: "Delete", danger: true }))) return;
   try {
     await del(`/playground/sessions/${s.id}`);
     if (s.id === sessionId.value) newChat();
@@ -132,17 +133,17 @@ async function removeSession(s) {
 }
 
 async function send() {
-  const t = text.value.trim();
-  if (!t || sending.value) return;
+  const typed = text.value.trim();
+  if (!typed || sending.value) return;
   sending.value = true;
   text.value = "";
-  messages.value.push(withKey({ role: "user", text: t }));
+  messages.value.push(withKey({ role: "user", text: typed }));
   const pending = withKey({ role: "assistant", pending: true });
   messages.value.push(pending);
   scrollDown();
   try {
     if (!sessionId.value) sessionId.value = (await post("/playground/sessions", { agent_id: agentId.value })).id;
-    const r = await post(`/playground/sessions/${sessionId.value}/messages`, { text: t, agent_id: agentId.value, use_knowledge: useKnowledge.value });
+    const r = await post(`/playground/sessions/${sessionId.value}/messages`, { text: typed, agent_id: agentId.value, use_knowledge: useKnowledge.value });
     Object.assign(messages.value[messages.value.length - 1], { pending: false, text: r.text, sources: r.sources, meta: r.meta });
     loadSessions();
   } catch (e) {

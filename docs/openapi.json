@@ -132,6 +132,10 @@
                   "invite_token": {
                     "type": "string",
                     "description": "Token from an invite link; joins that workspace with the invited role"
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "Interface language: en, fr, zh, ru or ro (defaults to X-Lang / the browser's). Also the language of the confirmation email"
                   }
                 },
                 "required": [
@@ -440,16 +444,16 @@
           "Auth"
         ],
         "summary": "Who is signed in, their workspace, and the CSRF token for write requests.",
-        "description": "Returns: `user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), `setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled, platform_evolution: the admin set a shared Evolution server, so adding a number needs no server URL or key} (drives the sidebar's Finish setup card). `user` also has `is_platform_admin` (shows the Admin pages) and `email_verified`.\n\nMinimum role: any signed-in.",
+        "description": "Returns: `user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), `setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled, platform_evolution: the admin set a shared Evolution server, so adding a number needs no server URL or key} (drives the sidebar's Finish setup card). `user` also has `is_platform_admin` (shows the Admin pages), `email_verified` and `language` (their interface language).\n\nMinimum role: any signed-in.",
         "operationId": "get_api_me",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "`user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), `setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled, platform_evolution: the admin set a shared Evolution server, so adding a number needs no server URL or key} (drives the sidebar's Finish setup card). `user` also has `is_platform_admin` (shows the Admin pages) and `email_verified`.",
+            "description": "`user` {id, workspace_id, email, name, role}, `workspace` {id, name}, `csrf` (send as `X-CSRF-Token`), `setup` {model_ready: false while replies come from the placeholder model, real_whatsapp: false until a real (non-sandbox) number exists, test_tools: whether Sandbox/Simulate are enabled, platform_evolution: the admin set a shared Evolution server, so adding a number needs no server URL or key} (drives the sidebar's Finish setup card). `user` also has `is_platform_admin` (shows the Admin pages), `email_verified` and `language` (their interface language).",
             "content": {
               "application/json": {
                 "example": {
-                  "csrf": "mHUv0WKlfkye4pHJ_Fk1CfwZ6rjfE6oKjvIlxAB49aE",
+                  "csrf": "xpF32uOTq1Zj8bKUjjBni3N8KLxPEXRkihpXIZfwprc",
                   "setup": {
                     "model_ready": false,
                     "platform_evolution": false,
@@ -461,6 +465,7 @@
                     "email_verified": true,
                     "id": 1,
                     "is_platform_admin": true,
+                    "language": "en",
                     "name": "Ana Owner",
                     "role": "owner",
                     "workspace_id": 1
@@ -470,6 +475,71 @@
                     "name": "Andes Coffee Co."
                   }
                 }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/me/language": {
+      "patch": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Set your own interface language. Teammates keep theirs; agents' replies to customers are unaffected.",
+        "description": "Returns: `{ok: true, language}`. Emails Agentry sends you (and invites you send) use it.\n\nMinimum role: any signed-in.",
+        "operationId": "patch_api_me_language",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ok: true, language}`. Emails Agentry sends you (and invites you send) use it.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "language": "en",
+                  "ok": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "not one of the five languages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "type": "string",
+                    "description": "en, fr, zh, ru or ro"
+                  }
+                },
+                "required": [
+                  "language"
+                ]
+              },
+              "example": {
+                "language": "en"
               }
             }
           }
@@ -501,7 +571,7 @@
                       "agent_id": 1,
                       "id": 1,
                       "title": "What is the return policy for sale items?",
-                      "updated_at": "2026-11-30T08:17:22Z"
+                      "updated_at": "2026-11-30T10:56:50Z"
                     }
                   ]
                 }
@@ -592,7 +662,7 @@
                 "example": {
                   "messages": [
                     {
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:50Z",
                       "id": 1,
                       "meta": {},
                       "role": "user",
@@ -600,7 +670,7 @@
                       "text": "What is the return policy for sale items?"
                     },
                     {
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:50Z",
                       "id": 2,
                       "meta": {
                         "agent": "Customer Service",
@@ -618,10 +688,10 @@
                   ],
                   "session": {
                     "agent_id": 1,
-                    "created_at": "2026-11-30T08:17:22Z",
+                    "created_at": "2026-11-30T10:56:50Z",
                     "id": 1,
                     "title": "What is the return policy for sale items?",
-                    "updated_at": "2026-11-30T08:17:22Z",
+                    "updated_at": "2026-11-30T10:56:50Z",
                     "user_id": 1,
                     "workspace_id": 1
                   }
@@ -832,14 +902,14 @@
                       "active_model": "Platform default",
                       "chat_count": 0,
                       "color": "#1F6FEB",
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "description": "Orders, returns, FAQs",
                       "file_count": 0,
                       "id": 1,
                       "instructions": "You are the customer service agent for {business}. Be warm and brief: two or three sentences. Help customers with orders, returns and que…",
                       "model_override": null,
                       "name": "Customer Service",
-                      "updated_at": "2026-11-30T08:17:22Z",
+                      "updated_at": "2026-11-30T10:56:49Z",
                       "workspace_id": 1
                     },
                     {
@@ -847,14 +917,14 @@
                       "active_model": "Platform default",
                       "chat_count": 0,
                       "color": "#E8590C",
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "description": "Tasks, deadlines, follow-ups",
                       "file_count": 0,
                       "id": 2,
                       "instructions": "You coordinate projects for {business}. Confirm dates, owners and next steps clearly. Never promise a date that is not in the sources.",
                       "model_override": null,
                       "name": "Project Manager",
-                      "updated_at": "2026-11-30T08:17:22Z",
+                      "updated_at": "2026-11-30T10:56:49Z",
                       "workspace_id": 1
                     },
                     "… 2 more"
@@ -1149,7 +1219,7 @@
                         }
                       ],
                       "chunk_count": 0,
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "error": "That address is not allowed",
                       "filename": "http://127.0.0.1/internal",
                       "id": 3,
@@ -1157,7 +1227,7 @@
                       "size_bytes": 0,
                       "source_url": "http://127.0.0.1/internal",
                       "status": "failed",
-                      "updated_at": "2026-11-30T08:17:22Z"
+                      "updated_at": "2026-11-30T10:56:49Z"
                     },
                     {
                       "agents": [
@@ -1167,7 +1237,7 @@
                         }
                       ],
                       "chunk_count": 1,
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "error": null,
                       "filename": "shipping.txt",
                       "id": 2,
@@ -1175,7 +1245,7 @@
                       "size_bytes": 43,
                       "source_url": null,
                       "status": "ready",
-                      "updated_at": "2026-11-30T08:17:22Z"
+                      "updated_at": "2026-11-30T10:56:49Z"
                     },
                     "… 1 more"
                   ],
@@ -1622,19 +1692,19 @@
                   "connections": [
                     {
                       "account_name": "",
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "default_agent_id": 1,
                       "default_mode": "draft",
                       "id": 1,
-                      "last_event_at": "2026-11-30T08:17:22Z",
-                      "last_message_at": "2026-11-30T08:17:22Z",
+                      "last_event_at": "2026-11-30T10:56:49Z",
+                      "last_message_at": "2026-11-30T10:56:49Z",
                       "name": "Support line",
                       "phone_number": "+57 300 000 4821",
                       "profile_picture": "",
                       "provider": "sandbox",
                       "status": "connected",
                       "status_detail": "",
-                      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
+                      "webhook_url": "https://agents.example.com/webhooks/sandbox/1/opcp5kbh8pxWJMP90-p6bIeboYycWt4x"
                     }
                   ]
                 }
@@ -1668,7 +1738,7 @@
                 "example": {
                   "connection": {
                     "account_name": "",
-                    "created_at": "2026-11-30T08:17:22Z",
+                    "created_at": "2026-11-30T10:56:49Z",
                     "default_agent_id": null,
                     "default_mode": null,
                     "id": 1,
@@ -1679,7 +1749,7 @@
                     "provider": "sandbox",
                     "status": "connected",
                     "status_detail": "",
-                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
+                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/opcp5kbh8pxWJMP90-p6bIeboYycWt4x"
                   }
                 }
               }
@@ -1791,7 +1861,7 @@
                 "example": {
                   "connection": {
                     "account_name": "",
-                    "created_at": "2026-11-30T08:17:22Z",
+                    "created_at": "2026-11-30T10:56:49Z",
                     "default_agent_id": 1,
                     "default_mode": "draft",
                     "id": 1,
@@ -1802,7 +1872,7 @@
                     "provider": "sandbox",
                     "status": "connected",
                     "status_detail": "",
-                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
+                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/opcp5kbh8pxWJMP90-p6bIeboYycWt4x"
                   }
                 }
               }
@@ -2006,7 +2076,7 @@
                 "example": {
                   "connection": {
                     "account_name": "",
-                    "created_at": "2026-11-30T08:17:22Z",
+                    "created_at": "2026-11-30T10:56:49Z",
                     "default_agent_id": 1,
                     "default_mode": "draft",
                     "id": 1,
@@ -2017,7 +2087,7 @@
                     "provider": "sandbox",
                     "status": "connected",
                     "status_detail": "",
-                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/jxE4oWQz1wKNbzuPiCka5UaWH9BEUV-r"
+                    "webhook_url": "https://agents.example.com/webhooks/sandbox/1/opcp5kbh8pxWJMP90-p6bIeboYycWt4x"
                   }
                 }
               }
@@ -2189,7 +2259,7 @@
                       "handoff_active": 0,
                       "handoff_reason": null,
                       "id": 2,
-                      "last_message_at": "2026-11-30T08:17:22Z",
+                      "last_message_at": "2026-11-30T10:56:49Z",
                       "last_message_preview": "Hola",
                       "mode": "draft",
                       "unread_count": 1,
@@ -2206,7 +2276,7 @@
                       "handoff_active": 0,
                       "handoff_reason": null,
                       "id": 1,
-                      "last_message_at": "2026-11-30T08:17:22Z",
+                      "last_message_at": "2026-11-30T10:56:49Z",
                       "last_message_preview": "And shipping to Bogota?",
                       "mode": "draft",
                       "unread_count": 2,
@@ -2271,13 +2341,13 @@
                     "connection_name": "Support line",
                     "contact_id": 1,
                     "contact_name": "Maria López",
-                    "contact_since": "2026-11-30T08:17:22Z",
-                    "created_at": "2026-11-30T08:17:22Z",
+                    "contact_since": "2026-11-30T10:56:49Z",
+                    "created_at": "2026-11-30T10:56:49Z",
                     "handoff_active": 0,
                     "handoff_reason": null,
                     "id": 1,
                     "last_away_sent_at": null,
-                    "last_message_at": "2026-11-30T08:17:22Z",
+                    "last_message_at": "2026-11-30T10:56:49Z",
                     "last_message_preview": "And shipping to Bogota?",
                     "mode": "draft",
                     "opted_out": 0,
@@ -2295,7 +2365,7 @@
                     {
                       "agent_name": null,
                       "author": "customer",
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "direction": "in",
                       "error": null,
                       "id": 1,
@@ -2307,7 +2377,7 @@
                     {
                       "agent_name": "Customer Service",
                       "author": "agent",
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "direction": "out",
                       "error": null,
                       "id": 2,
@@ -2326,7 +2396,7 @@
                   "stats": {
                     "agent_replies": 0,
                     "drafts_approved": 0,
-                    "first_message": "2026-11-30T08:17:22Z"
+                    "first_message": "2026-11-30T10:56:49Z"
                   }
                 }
               }
@@ -2780,9 +2850,10 @@
                     "agent_id": 1,
                     "author": "agent",
                     "chat_id": 1,
-                    "created_at": "2026-11-30T08:17:22Z",
+                    "created_at": "2026-11-30T10:56:50Z",
                     "direction": "out",
                     "error": null,
+                    "i18n": null,
                     "id": 2,
                     "provider_message_id": "sandbox-1",
                     "sources": "[{\"file\": \"Returns FAQ\", \"locator\": \"text\"}]",
@@ -3821,18 +3892,18 @@
                   "invite_days": 7,
                   "invites": [
                     {
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:50Z",
                       "email": "lee@example.com",
                       "expired": false,
-                      "expires_at": "2026-12-07T08:17:22Z",
+                      "expires_at": "2026-12-07T10:56:50Z",
                       "id": 2,
                       "role": "supervisor"
                     },
                     {
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:50Z",
                       "email": "sam@example.com",
                       "expired": false,
-                      "expires_at": "2026-12-07T08:17:22Z",
+                      "expires_at": "2026-12-07T10:56:50Z",
                       "id": 1,
                       "role": "supervisor"
                     }
@@ -3842,7 +3913,7 @@
                     {
                       "email": "owner@example.com",
                       "id": 1,
-                      "last_active_at": "2026-11-30T08:17:22Z",
+                      "last_active_at": "2026-11-30T10:56:49Z",
                       "name": "Ana Owner",
                       "role": "owner"
                     }
@@ -3882,12 +3953,12 @@
                     {
                       "email": "sam@example.com",
                       "email_sent": false,
-                      "link": "https://agents.example.com/register?invite=a1-S_0bhYZ18HWjDPPsp8VY658fF9a2e"
+                      "link": "https://agents.example.com/register?invite=fGd-12jsG6AQ96xF06CIHxhjUOnVwZit"
                     },
                     {
                       "email": "lee@example.com",
                       "email_sent": false,
-                      "link": "https://agents.example.com/register?invite=70T5xRxNoBrmHJLpPKZNoPWZl6_Ym9f_"
+                      "link": "https://agents.example.com/register?invite=sNuqAgRVwArXdFTWygTcbGyTyNGJpbDJ"
                     }
                   ]
                 }
@@ -3969,7 +4040,7 @@
                 "example": {
                   "email": "lee@example.com",
                   "email_sent": false,
-                  "link": "https://agents.example.com/register?invite=nT0IWnNFUTlXO5EUMF4kYq-7n9RWJVva"
+                  "link": "https://agents.example.com/register?invite=OI-j0MzxvXEJ-IbMpvf0NZdH0zCamuaw"
                 }
               }
             }
@@ -4216,13 +4287,13 @@
                   "entries": [
                     {
                       "action": "changed password",
-                      "created_at": "2026-11-30T08:17:23Z",
+                      "created_at": "2026-11-30T10:56:50Z",
                       "target": "",
                       "user_name": "Ana Owner"
                     },
                     {
                       "action": "changed user",
-                      "created_at": "2026-11-30T08:17:23Z",
+                      "created_at": "2026-11-30T10:56:50Z",
                       "target": "owner@example.com: nothing",
                       "user_name": "Ana Owner"
                     },
@@ -4273,19 +4344,19 @@
                   "chats": [
                     {
                       "agent_id": 1,
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "id": 1,
                       "messages": [
                         {
                           "author": "customer",
-                          "created_at": "2026-11-30T08:17:22Z",
+                          "created_at": "2026-11-30T10:56:49Z",
                           "direction": "in",
                           "status": "received",
                           "text": "Can I return sale items?"
                         },
                         {
                           "author": "agent",
-                          "created_at": "2026-11-30T08:17:22Z",
+                          "created_at": "2026-11-30T10:56:50Z",
                           "direction": "out",
                           "status": "sent",
                           "text": "Hi Maria! Sale items can be returned within 14 days for store credit."
@@ -4299,25 +4370,25 @@
                   ],
                   "contacts": [
                     {
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "name": "Maria López",
                       "opted_out": 0,
                       "tags": "[\"Returning\"]",
                       "wa_id": "573001119014"
                     }
                   ],
-                  "exported_at": "2026-11-30T08:17:23Z",
+                  "exported_at": "2026-11-30T10:56:50Z",
                   "knowledge_files": [
                     {
                       "chunk_count": 1,
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "filename": "Returns FAQ",
                       "kind": "qa",
                       "status": "ready"
                     },
                     {
                       "chunk_count": 1,
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "filename": "shipping.txt",
                       "kind": "txt",
                       "status": "ready"
@@ -4595,7 +4666,7 @@
                   },
                   "workspaces": [
                     {
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "id": 1,
                       "name": "Andes Coffee Co.",
                       "numbers": 1,
@@ -4997,7 +5068,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "error": "Couldn't reach the server (ConnectionError). Check the URL."
+                  "error": "Couldn’t reach the server (ConnectionError). Check the URL."
                 }
               }
             }
@@ -5069,13 +5140,14 @@
                 "example": {
                   "users": [
                     {
-                      "created_at": "2026-11-30T08:17:22Z",
+                      "created_at": "2026-11-30T10:56:49Z",
                       "email": "owner@example.com",
                       "id": 1,
                       "is_platform_admin": true,
-                      "last_active_at": "2026-11-30T08:17:22Z",
+                      "last_active_at": "2026-11-30T10:56:49Z",
                       "name": "Ana Owner",
                       "role": "owner",
+                      "verification_sent_at": null,
                       "verified": true,
                       "workspace": "Andes Coffee Co."
                     }

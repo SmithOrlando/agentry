@@ -36,7 +36,22 @@ catch (e) { if (e instanceof ApiError && e.status === 404) toast("Draft already 
 | `refreshSetup()` | `async` | Re-reads `setup` from `GET /api/me` (the sidebar calls it on every status refresh) |
 | `loadSession()` | `async → user \| null` | Calls `GET /api/me`, stores user/workspace, sets the CSRF token. Run by the router guard on first navigation and after login |
 | `logout()` | `async` | `POST /api/auth/logout`, clears `session` |
+| `setLanguage(code)` | `async` | Switches the interface now and saves it on the account (`PATCH /api/me/language`). `loadSession` applies the saved one |
 | `can(role)` | `("viewer" \| "supervisor" \| "admin" \| "owner") → boolean` | True if the signed-in user has at least that role. Used to hide/disable UI; the API enforces roles regardless |
+
+## 2b. `src/i18n.js`: languages
+
+English text is the key; `locales/<code>.js` maps it to each language and anything missing falls back to English. Templates use the global `t` / `tn` (don't name a local variable `t`). Every API call sends `X-Lang`.
+
+| Export | Signature | Description |
+|---|---|---|
+| `t` | `t(text, params?) → string` | `t("Fix {name}", { name })`. Unknown placeholders are left as is |
+| `tn` | `tn(n, text, params?)` | Plurals: `tn(3, "{n} days")`; forms come from `Intl.PluralRules` (one/few/many/other) |
+| `roleName` | `roleName("agent")` | Team role names (keys `role:<role>`), kept apart from "Agent" the AI agent |
+| `setLocale` | `setLocale(code)` | Switch without saving to the account (sign-in page switcher) |
+| `LANGUAGES`, `i18n.locale`, `localeTag()` | | The five languages; current code; BCP-47 tag for `Intl` dates and numbers |
+
+`<TrText k="… {slot} …">` translates a sentence with markup inside: each `{name}` is filled by the slot of that name. `python3 frontend/scripts/i18n_check.py` lists missing phrases per language; `scripts/i18n_backend_keys.py` does the same for `app/locales/*.json`.
 
 ## 3. `src/utils.js`: helpers and shared state
 
@@ -95,6 +110,7 @@ const { form, dirty, saving, save, discard, ready } = useSettingsForm(
 | `SettingsLayout` | `—` | `—` | — | Settings sub-menu + title/lead from route meta + `<RouterView>` |
 | `SettingsRow` | `{ title: { type: String, required: true }, desc: String, stack: Boolean }` | `—` | default | Label + control row inside a SettingsGroup |
 | `ToggleSwitch` | `{ modelValue: Boolean, label: { type: String, required: true }, disabled: Boolean }` | `["update:modelValue"]` | — | Accessible on/off switch (`role=switch`), use with `v-model` |
+| `TrText` | `{ k: { type: String, required: true }, params: { type: Object, default: undefined } }` | `—` | default |  |
 
 ## 6. Routes (`src/router.js`) *(generated)*
 
@@ -157,6 +173,7 @@ Every backend call in the Vue code, the function it's made from, and the endpoin
 | `loadSession` | `GET /api/me` | [`GET /api/me`](API_BACKEND.md#get-api-me) |
 | `refreshSetup` | `GET /api/me` | [`GET /api/me`](API_BACKEND.md#get-api-me) |
 | `logout` | `POST /api/auth/logout` | [`POST /api/auth/logout`](API_BACKEND.md#post-api-auth-logout) |
+| `setLanguage` | `PATCH /api/me/language` | [`PATCH /api/me/language`](API_BACKEND.md#patch-api-me-language) |
 
 ### Sidebar (every page)
 

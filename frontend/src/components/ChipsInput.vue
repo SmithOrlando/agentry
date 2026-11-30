@@ -2,9 +2,9 @@
   <div class="pills">
     <span v-for="(v, i) in modelValue" :key="v + i" class="chip">
       {{ v }}
-      <button v-if="!disabled" type="button" class="chip-x" :aria-label="`Remove ${v}`" @click="remove(i)">×</button>
+      <button v-if="!disabled" type="button" class="chip-x" :aria-label="t('Remove {name}', { name: v })" @click="remove(i)">×</button>
     </span>
-    <input v-if="!disabled" v-model="draft" class="input chip-input" placeholder="+ Add" :aria-label="`Add to ${label}`"
+    <input v-if="!disabled" v-model="draft" class="input chip-input" :placeholder="t('+ Add')" :aria-label="t('Add to {name}', { name: label })"
            @keydown.enter.prevent="add">
   </div>
 </template>

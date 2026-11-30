@@ -9,6 +9,7 @@ import requests
 from flask import current_app, g, jsonify, request
 
 from ..db import query, query_one, update, utcnow
+from ..i18n import tr
 from ..llm.providers import LLMError, make_client
 from ..security import platform_admin_required
 from ..services import mailer, platform
@@ -135,7 +136,7 @@ def admin_test_llm():
         client = make_client(cfg["provider"], cfg["api_key"], cfg["base_url"], current_app.config["LLM_TIMEOUT_SECONDS"])
         models = client.list_models()
     except LLMError as exc:
-        return err(f"The provider refused: {exc}", 424)
+        return err(tr("The provider refused: {error}", error=exc), 424)
     return jsonify(ok=True, models=models)
 
 
@@ -149,7 +150,7 @@ def admin_test_evolution():
         r = requests.get(f"{cfg['server_url'].rstrip('/')}/instance/fetchInstances",
                          headers={"apikey": cfg["api_key"]}, timeout=current_app.config["WHATSAPP_HTTP_TIMEOUT"])
     except requests.RequestException as exc:
-        return err(f"Couldn't reach the server ({exc.__class__.__name__}). Check the URL.", 424)
+        return err(tr("Couldn’t reach the server ({error}). Check the URL.", error=exc.__class__.__name__), 424)
     looks_like_cloudflare = "cloudflare" in r.headers.get("server", "").lower() and "json" not in r.headers.get("content-type", "")
     if r.status_code in (401, 403) and looks_like_cloudflare:
         return err("Cloudflare blocked the request before it reached Evolution. Turn off Bot Fight Mode or add a WAF "
@@ -159,7 +160,7 @@ def admin_test_evolution():
         return err("Evolution refused the API key" + ("" if typed else " that's saved here") +
                    ". Use AUTHENTICATION_API_KEY from the Evolution server's .env.", 424)
     if r.status_code >= 400:
-        return err(f"The server answered HTTP {r.status_code}.", 424)
+        return err(tr("The server answered HTTP {status}.", status=r.status_code), 424)
     try:
         data = r.json()
     except ValueError:
@@ -178,7 +179,7 @@ def admin_test_evolution():
 @platform_admin_required
 def admin_users():
     q = f"%{(request.args.get('q') or '').strip().lower()}%"
-    rows = query("SELECT u.id, u.email, u.name, u.role, u.is_platform_admin, u.email_verified_at, u.created_at, "
+    rows = query("SELECT u.id, u.email, u.name, u.role, u.is_platform_admin, u.email_verified_at, u.verification_sent_at, u.created_at, "
                  " u.last_active_at, w.name AS workspace FROM users u JOIN workspaces w ON w.id = u.workspace_id "
                  "WHERE lower(u.email) LIKE ? OR lower(u.name) LIKE ? OR lower(w.name) LIKE ? "
                  "ORDER BY u.id DESC LIMIT 200", [q, q, q])

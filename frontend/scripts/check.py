@@ -153,7 +153,8 @@ for f in sorted(SRC.rglob("*")):
             local |= set(re.findall(r"[A-Za-z_$][\w$]*", m.group(1)))
         for m in re.finditer(r'\(?\s*([\w$, ]*)\)?\s*=>', tpl):
             local |= set(re.findall(r"[A-Za-z_$][\w$]*", m.group(1)))
-        unknown = template_identifiers(tpl) - names - local - JS_BUILTINS - KEYWORDS
+        # t / tn / tm: translation helpers registered globally in main.js
+        unknown = template_identifiers(tpl) - names - local - JS_BUILTINS - KEYWORDS - {"t", "tn", "tm"}
         if unknown:
             err(f, f"template uses undefined names: {sorted(unknown)}")
 

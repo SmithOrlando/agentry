@@ -1,31 +1,31 @@
 <template>
-  <SettingsGroup title="Your password">
-    <SettingsRow title="Change password" desc="At least 8 characters.">
+  <SettingsGroup :title="t('Your password')">
+    <SettingsRow :title="t('Change password')" :desc="t('At least 8 characters.')">
       <div class="row-c">
-        <input v-model="pw.current" class="input w170" type="password" placeholder="Current" aria-label="Current password" autocomplete="current-password">
-        <input v-model="pw.next" class="input w170" type="password" placeholder="New" aria-label="New password" autocomplete="new-password">
-        <button class="btn" type="button" @click="changePassword">Update</button>
+        <input v-model="pw.current" class="input w170" type="password" :placeholder="t('Current')" :aria-label="t('Current password')" autocomplete="current-password">
+        <input v-model="pw.next" class="input w170" type="password" :placeholder="t('New')" :aria-label="t('New password')" autocomplete="new-password">
+        <button class="btn" type="button" @click="changePassword">{{ t("Update") }}</button>
       </div>
     </SettingsRow>
   </SettingsGroup>
 
-  <SettingsGroup v-if="ready" title="Data & privacy">
-    <SettingsRow title="Delete chat history after" desc="Older messages are removed by the nightly `flask purge` job.">
-      <select v-model.number="form.retention_days" class="select w170" aria-label="Retention" :disabled="!admin">
-        <option :value="30">30 days</option><option :value="90">90 days</option><option :value="365">1 year</option><option :value="0">Never</option></select>
+  <SettingsGroup v-if="ready" :title="t('Data & privacy')">
+    <SettingsRow :title="t('Delete chat history after')" :desc="t('Older messages are removed by the nightly `flask purge` job.')">
+      <select v-model.number="form.retention_days" class="select w170" :aria-label="t('Retention')" :disabled="!admin">
+        <option :value="30">{{ t("30 days") }}</option><option :value="90">{{ t("90 days") }}</option><option :value="365">{{ t("1 year") }}</option><option :value="0">{{ t("Never") }}</option></select>
     </SettingsRow>
-    <SettingsRow v-if="admin" title="Export all data" desc="Agents, contacts, chats and messages as JSON.">
-      <a class="btn out" href="/api/export" download>Download export</a>
+    <SettingsRow v-if="admin" :title="t('Export all data')" :desc="t('Agents, contacts, chats and messages as JSON.')">
+      <a class="btn out" href="/api/export" download>{{ t("Download export") }}</a>
     </SettingsRow>
   </SettingsGroup>
 
-  <SettingsGroup v-if="admin" title="Audit log" desc="Who changed what, most recent first.">
+  <SettingsGroup v-if="admin" :title="t('Audit log')" :desc="t('Who changed what, most recent first.')">
     <div v-for="(e, i) in audit" :key="i" class="listrow audit-row">
       <span class="dot"></span>
-      <span style="flex:1 1 260px">{{ e.user_name || "System" }} {{ e.action }} <b v-if="e.target">{{ e.target }}</b></span>
+      <span style="flex:1 1 260px">{{ e.user_name || t("System") }} {{ e.action }} <b v-if="e.target">{{ e.target }}</b></span>
       <span class="muted small">{{ ago(e.created_at) }}</span>
     </div>
-    <div v-if="!audit.length" class="empty small">Nothing yet.</div>
+    <div v-if="!audit.length" class="empty small">{{ t("Nothing yet.") }}</div>
   </SettingsGroup>
   <SaveBar :dirty="dirty" :saving="saving" @save="save" @discard="discard" />
 </template>

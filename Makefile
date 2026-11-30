@@ -27,6 +27,8 @@ doctor:             ## check API, web, proxy, database, AI model and WhatsApp se
 test:               ## backend tests + frontend static checks
 	$(PYTHON) -m pytest -q tests
 	$(PYTHON) frontend/scripts/check.py
+	$(PYTHON) frontend/scripts/i18n_check.py --strict
+	$(PYTHON) scripts/i18n_backend_keys.py
 
 api-docs:           ## regenerate docs/API_BACKEND.md, docs/openapi.json, docs/API_FRONTEND.md from the code
 	$(PYTHON) scripts/gen_api_docs.py

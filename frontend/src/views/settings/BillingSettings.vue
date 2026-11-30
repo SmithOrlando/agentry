@@ -1,13 +1,13 @@
 <template>
-  <SettingsGroup title="Plan">
+  <SettingsGroup :title="t('Plan')">
     <div class="listrow plan">
       <span class="tile mint" style="width:48px;height:48px"><AppIcon name="bolt" /></span>
-      <div class="who"><b style="font-size:17px">Self-hosted</b>
-        <span class="muted small">Payments aren’t connected in this version. Usage below is tracked so a billing provider (e.g. Stripe) can be added later.</span></div>
+      <div class="who"><b style="font-size:17px">{{ t("Self-hosted") }}</b>
+        <span class="muted small">{{ t("Payments aren’t connected in this version. Usage below is tracked so a billing provider (e.g. Stripe) can be added later.") }}</span></div>
     </div>
   </SettingsGroup>
-  <SettingsGroup title="Usage this month" :desc="usage ? `Since ${dateOnly(usage.period_start)}. Your own API keys’ tokens are listed separately.` : ''">
-    <SettingsRow v-for="r in rows" :key="r[0]" :title="r[0]"><b style="font-size:16px">{{ r[1] }}</b></SettingsRow>
+  <SettingsGroup :title="t('Usage this month')" :desc="usage ? `Since ${dateOnly(usage.period_start)}. Your own API keys’ tokens are listed separately.` : ''">
+    <SettingsRow v-for="r in rows" :key="r[0]" :title="t(r[0])"><b style="font-size:16px">{{ r[1] }}</b></SettingsRow>
   </SettingsGroup>
 </template>
 
@@ -17,6 +17,7 @@ import AppIcon from "../../components/AppIcon.vue";
 import SettingsGroup from "../../components/SettingsGroup.vue";
 import SettingsRow from "../../components/SettingsRow.vue";
 import { get } from "../../api.js";
+import { t } from "../../i18n.js";
 import { dateOnly, fail } from "../../utils.js";
 
 const usage = ref(null);
