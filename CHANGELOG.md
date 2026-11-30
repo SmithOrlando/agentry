@@ -199,3 +199,5 @@
   **Show QR code**, scan. When it links, the number appears on the left.
 - **Workspaces link numbers by QR only.** The Cloud API and other gateways are under **Other ways to connect**,
   shown to platform admins only, and the API refuses them (403) from anyone else.
+- Sign-up has a **Confirm password** field; a mismatch is shown as you type and blocks the form. The confirmation
+  never leaves the browser.

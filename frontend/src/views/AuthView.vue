@@ -39,6 +39,12 @@
                :autocomplete="isLogin ? 'current-password' : 'new-password'">
         <span v-if="!isLogin" class="hint">At least 8 characters.</span>
       </div>
+      <div v-if="!isLogin" class="field">
+        <label for="password2">Confirm password</label>
+        <input id="password2" v-model="form.password2" class="input" type="password" required autocomplete="new-password"
+               :aria-invalid="mismatch" aria-describedby="password2-hint">
+        <span id="password2-hint" class="hint" :class="{ bad: mismatch }" aria-live="polite">{{ mismatch ? "The passwords don’t match." : "Type it again to be sure." }}</span>
+      </div>
       <button class="btn pri" type="submit" :disabled="busy">{{ isLogin ? "Sign in" : "Create account" }}</button>
       <p class="muted small" style="text-align:center">
         <template v-if="isLogin">New here? <RouterLink :to="{ name: 'register' }">Create a workspace</RouterLink></template>
@@ -63,7 +69,9 @@ const router = useRouter();
 const isLogin = computed(() => props.mode === "login");
 const invite = computed(() => route.query.invite || "");
 const heading = computed(() => (isLogin.value ? "Welcome back" : invite.value ? "Join your team" : "Create your workspace"));
-const form = reactive({ name: "", workspace: "", email: "", password: "" });
+const form = reactive({ name: "", workspace: "", email: "", password: "", password2: "" });
+// Only flag a mismatch once they've started typing the second password.
+const mismatch = computed(() => !isLogin.value && !!form.password2 && form.password2 !== form.password);
 const busy = ref(false);
 const pending = ref(null);      // {email, sendFailed}: waiting for the user to confirm their email
 const cooldown = ref(0);
@@ -76,11 +84,17 @@ function startCooldown(seconds = 60) {
 }
 
 async function submit() {
+  if (!isLogin.value && form.password !== form.password2) {
+    fail(new Error(form.password2 ? "The passwords don’t match." : "Confirm your password."));
+    document.getElementById("password2")?.focus();
+    return;
+  }
   busy.value = true;
   try {
     if (isLogin.value) await post("/auth/login", { email: form.email, password: form.password });
     else {
-      const r = await post("/auth/register", { ...form, invite_token: invite.value || undefined });
+      const { password2, ...fields } = form;   // the confirmation stays in the browser
+      const r = await post("/auth/register", { ...fields, invite_token: invite.value || undefined });
       if (r.verify_required) {
         pending.value = { email: r.email, sendFailed: !r.email_sent };
         startCooldown();
@@ -127,4 +141,5 @@ async function resend() {
 .form-title { font-size: 26px; }
 .big-tile { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--mint); color: var(--mint-ink); }
 .addr { word-break: break-all; color: var(--tx); }
+.hint.bad { color: var(--err); font-weight: 600; }
 </style>
