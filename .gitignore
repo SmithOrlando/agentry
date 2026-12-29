@@ -23,3 +23,6 @@ _to_delete/
 Makefile.new
 .DS_Store
 *.log
+scripts/loadtest/results.jsonl
+scripts/loadtest/rig.json
+scripts/loadtest/*.log
