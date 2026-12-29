@@ -48,7 +48,8 @@ export async function api(path, { method = "GET", json, form, query } = {}) {
   apiStatus.offline = false;
   let data = {};
   try { data = await res.json(); } catch { /* empty body */ }
-  if (res.status === 401 && !url.startsWith("/api/auth/")) { onUnauthorized(); throw new ApiError("Signed out", 401, data); }
+  if (res.status === 401 && !url.startsWith("/api/auth/") && url !== "/api/me") { onUnauthorized(); }
+  if (res.status === 401 && !url.startsWith("/api/auth/")) throw new ApiError("Signed out", 401, data);
   if (!res.ok) throw new ApiError(data.error || t("Request failed ({status})", { status: res.status }), res.status, data);
   return data;
 }
