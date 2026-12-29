@@ -141,7 +141,7 @@ def verify_email():
     if not user["email_verified_at"]:
         update("users", user["id"], {"email_verified_at": utcnow()})
         audit(user["workspace_id"], user["id"], "verified email", user["email"])
-    _login(user["id"])
+        _login(user["id"])
     return jsonify(ok=True)
 
 
